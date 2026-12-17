@@ -54,14 +54,14 @@
     --surface:rgba(57,255,106,.04); --surface2:rgba(57,255,106,.1);
     --on-accent:#001a08; --stars:0; --glow:rgba(57,255,106,.45);
   }
-  /* 星野：深藍夜空，最接近時鐘截圖，海軍藍漸層＋星點＋青藍 */
+  /* 星空：宇宙最深處，近黑的深藍紫＋斜向銀河光帶＋青藍／淡紫微光 */
   [data-theme="starry"]{
-    --bg-top:#0c2239; --bg-bottom:#030c18;
-    --ink:#eef6fb; --ink2:#93b2c6; --ink3:#5d7d94;
-    --accent:#45d3e8; --accent2:#7fb8ff;
-    --line:rgba(150,200,225,.16);
-    --surface:rgba(255,255,255,.035); --surface2:rgba(255,255,255,.08);
-    --on-accent:#04222b; --stars:1; --glow:rgba(69,211,232,.45);
+    --bg-top:#0a0f2e; --bg-bottom:#01020a;
+    --ink:#eef1ff; --ink2:#9aa8cc; --ink3:#68739c;
+    --accent:#6fd8f0; --accent2:#a99bff;
+    --line:rgba(160,170,255,.15);
+    --surface:rgba(180,190,255,.04); --surface2:rgba(180,190,255,.09);
+    --on-accent:#06121f; --stars:1; --glow:rgba(120,140,255,.4);
   }
 
   html{scroll-behavior:smooth;background:var(--bg-bottom)}
@@ -99,24 +99,38 @@
     background:radial-gradient(ellipse 90% 42% at 50% -6%,var(--glow),transparent 70%);
     opacity:.16;
   }
-  /* 星野宇宙星空：遠／中兩層星點平鋪，整層以 transform 極緩慢漂移（GPU 合成、手機不卡）；
-     近層少量亮星在 main::before，漂移稍快形成視差，並帶微光閃爍。星點刻意壓暗壓疏，不搶文字。 */
+  /* 星空・宇宙深處：底色四角沉下去，只在遠處留一點深藍紫餘光；
+     遠／中兩層星點平鋪、極緩慢漂移（GPU 合成、手機不卡），遠星刻意細而暗；
+     銀河光帶在 main::after，近層少量亮星在 main::before 微閃，形成縱深。不搶文字。 */
+  [data-theme="starry"] body{
+    background:
+      radial-gradient(ellipse 120% 62% at 78% -12%,rgba(64,72,160,.32),transparent 58%),
+      radial-gradient(ellipse 90% 50% at 8% 112%,rgba(52,40,110,.22),transparent 60%),
+      radial-gradient(ellipse 105% 88% at 50% 40%,transparent 52%,rgba(0,0,6,.6) 100%),
+      linear-gradient(180deg,var(--bg-top) 0%,#04061a 52%,var(--bg-bottom) 100%);
+    background-attachment:fixed;
+  }
   [data-theme="starry"] body::before{
     inset:-70px;opacity:1;will-change:transform;
     background-image:
-      radial-gradient(circle at 34px 46px,rgba(255,255,255,.5) 0 1px,transparent 1.7px),
-      radial-gradient(circle at 128px 22px,rgba(210,235,255,.38) 0 .8px,transparent 1.5px),
-      radial-gradient(circle at 205px 88px,rgba(255,255,255,.45) 0 1px,transparent 1.7px),
-      radial-gradient(circle at 76px 132px,rgba(190,225,255,.34) 0 .8px,transparent 1.5px),
-      radial-gradient(circle at 248px 160px,rgba(255,255,255,.4) 0 .9px,transparent 1.6px),
-      radial-gradient(circle at 162px 178px,rgba(220,240,255,.3) 0 .7px,transparent 1.4px),
-      radial-gradient(circle at 62px 74px,rgba(255,255,255,.62) 0 1.4px,transparent 2.4px),
-      radial-gradient(circle at 238px 40px,rgba(200,232,255,.5) 0 1.2px,transparent 2.1px),
-      radial-gradient(circle at 372px 128px,rgba(255,255,255,.56) 0 1.3px,transparent 2.3px),
-      radial-gradient(circle at 148px 224px,rgba(215,238,255,.46) 0 1.1px,transparent 2px),
-      radial-gradient(circle at 318px 272px,rgba(255,255,255,.5) 0 1.2px,transparent 2.1px);
+      radial-gradient(circle at 34px 46px,rgba(255,255,255,.34) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 128px 22px,rgba(205,225,255,.26) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 205px 88px,rgba(255,255,255,.3) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 76px 132px,rgba(190,215,255,.24) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 248px 160px,rgba(255,255,255,.28) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 162px 178px,rgba(215,230,255,.22) 0 .5px,transparent 1.1px),
+      radial-gradient(circle at 18px 96px,rgba(255,244,220,.2) 0 .5px,transparent 1.1px),
+      radial-gradient(circle at 268px 54px,rgba(200,215,255,.24) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 96px 188px,rgba(255,255,255,.22) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 224px 196px,rgba(210,225,255,.2) 0 .5px,transparent 1.1px),
+      radial-gradient(circle at 62px 74px,rgba(255,255,255,.48) 0 1.1px,transparent 2px),
+      radial-gradient(circle at 238px 40px,rgba(195,225,255,.4) 0 1px,transparent 1.8px),
+      radial-gradient(circle at 372px 128px,rgba(255,255,255,.44) 0 1.1px,transparent 2px),
+      radial-gradient(circle at 148px 224px,rgba(210,235,255,.36) 0 .9px,transparent 1.7px),
+      radial-gradient(circle at 318px 272px,rgba(255,255,255,.4) 0 1px,transparent 1.8px);
     background-size:
-      280px 200px,280px 200px,280px 200px,280px 200px,280px 200px,280px 200px,
+      280px 200px,280px 200px,280px 200px,280px 200px,280px 200px,
+      280px 200px,280px 200px,280px 200px,280px 200px,280px 200px,
       440px 320px,440px 320px,440px 320px,440px 320px,440px 320px;
     animation:star-drift-far 260s ease-in-out infinite alternate;
   }
@@ -127,14 +141,63 @@
   [data-theme="starry"] main::before{
     content:"";position:fixed;inset:-70px;z-index:-1;pointer-events:none;will-change:transform,opacity;
     background-image:
-      radial-gradient(circle at 96px 118px,rgba(225,245,255,.85) 0 1.6px,rgba(120,200,255,.16) 3.5px,transparent 8px),
+      radial-gradient(circle at 96px 118px,rgba(225,238,255,.78) 0 1.5px,rgba(140,170,255,.14) 3.5px,transparent 8px),
       radial-gradient(circle at 452px 64px,rgba(255,255,255,.75) 0 1.4px,rgba(140,210,255,.13) 3px,transparent 7px),
-      radial-gradient(circle at 596px 268px,rgba(215,240,255,.8) 0 1.5px,rgba(120,200,255,.15) 3.2px,transparent 7.5px),
+      radial-gradient(circle at 596px 268px,rgba(215,232,255,.72) 0 1.4px,rgba(140,170,255,.13) 3.2px,transparent 7.5px),
       radial-gradient(circle at 268px 392px,rgba(255,250,235,.7) 0 1.3px,rgba(255,230,180,.11) 2.8px,transparent 6.5px);
     background-size:680px 480px,680px 480px,680px 480px,680px 480px;
     animation:
       star-drift-near 180s ease-in-out infinite alternate,
       star-twinkle 9s ease-in-out infinite alternate;
+  }
+  /* 銀河光帶：斜向橫過背景，淡紫／淡藍星雲霧氣沿光帶散布、中央微亮邊緣消散；
+     帶內星點以遮罩加密（同一平鋪星點只在光帶內顯現），整層沿光帶方向極緩慢漂移。
+     亮度壓低，數字與文字永遠在前面。 */
+  [data-theme="starry"] main::after{
+    content:"";position:fixed;inset:-90px;z-index:-1;pointer-events:none;will-change:transform;
+    background-image:
+      radial-gradient(ellipse 30% 15% at 84% 4%,rgba(150,160,255,.17),rgba(110,130,255,.04) 48%,transparent 72%),
+      radial-gradient(ellipse 34% 17% at 71% 21%,rgba(175,165,255,.19),rgba(120,140,255,.05) 48%,transparent 72%),
+      radial-gradient(ellipse 36% 18% at 59% 38%,rgba(205,205,255,.21),rgba(140,160,255,.06) 46%,transparent 72%),
+      radial-gradient(ellipse 34% 17% at 48% 54%,rgba(255,240,214,.13),rgba(170,160,255,.07) 44%,transparent 72%),
+      radial-gradient(ellipse 34% 17% at 37% 70%,rgba(160,180,255,.18),rgba(110,140,255,.05) 48%,transparent 72%),
+      radial-gradient(ellipse 30% 15% at 26% 86%,rgba(150,150,240,.16),rgba(100,120,240,.04) 48%,transparent 72%),
+      radial-gradient(ellipse 24% 12% at 16% 98%,rgba(140,160,255,.1),transparent 70%),
+      radial-gradient(circle at 22px 30px,rgba(255,255,255,.7) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 64px 12px,rgba(215,230,255,.55) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 108px 44px,rgba(255,255,255,.65) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 152px 20px,rgba(230,225,255,.5) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 196px 58px,rgba(255,255,255,.6) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 40px 78px,rgba(205,225,255,.55) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 88px 96px,rgba(255,248,230,.6) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 134px 82px,rgba(255,255,255,.5) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 178px 118px,rgba(215,230,255,.65) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 212px 142px,rgba(255,255,255,.5) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 56px 132px,rgba(230,225,255,.55) 0 .6px,transparent 1.2px),
+      radial-gradient(circle at 118px 152px,rgba(255,255,255,.6) 0 .7px,transparent 1.3px),
+      radial-gradient(circle at 160px 164px,rgba(205,225,255,.45) 0 .5px,transparent 1.1px),
+      radial-gradient(circle at 84px 58px,rgba(255,255,255,.85) 0 1px,rgba(170,190,255,.18) 2.6px,transparent 6px),
+      radial-gradient(circle at 246px 96px,rgba(240,240,255,.8) 0 .9px,rgba(170,170,255,.16) 2.4px,transparent 5.5px),
+      radial-gradient(circle at 150px 210px,rgba(255,250,235,.75) 0 .9px,rgba(255,235,200,.13) 2.4px,transparent 5.5px);
+    background-size:
+      100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,
+      230px 180px,230px 180px,230px 180px,230px 180px,230px 180px,230px 180px,
+      230px 180px,230px 180px,230px 180px,230px 180px,230px 180px,230px 180px,
+      230px 180px,360px 280px,360px 280px,360px 280px;
+    -webkit-mask-image:linear-gradient(135deg,transparent 30%,rgba(0,0,0,.32) 42%,#000 50%,rgba(0,0,0,.32) 58%,transparent 70%);
+            mask-image:linear-gradient(135deg,transparent 30%,rgba(0,0,0,.32) 42%,#000 50%,rgba(0,0,0,.32) 58%,transparent 70%);
+    animation:galaxy-drift 340s ease-in-out infinite alternate;
+  }
+  /* 直式手機：光帶放寬一點，銀河在窄畫面也看得出來 */
+  @media (max-aspect-ratio:3/4){
+    [data-theme="starry"] main::after{
+      -webkit-mask-image:linear-gradient(135deg,transparent 22%,rgba(0,0,0,.38) 38%,#000 50%,rgba(0,0,0,.38) 62%,transparent 78%);
+              mask-image:linear-gradient(135deg,transparent 22%,rgba(0,0,0,.38) 38%,#000 50%,rgba(0,0,0,.38) 62%,transparent 78%);
+    }
+  }
+  @keyframes galaxy-drift{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(-26px,20px,0)}
   }
   @keyframes star-drift-near{
     from{transform:translate3d(0,0,0)}
@@ -146,7 +209,8 @@
   }
   @media (prefers-reduced-motion:reduce){
     [data-theme="starry"] body::before,
-    [data-theme="starry"] main::before{animation:none}
+    [data-theme="starry"] main::before,
+    [data-theme="starry"] main::after{animation:none}
   }
   [data-theme="field"] body,[data-theme="field"] button,
   [data-theme="field"] input{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans TC",monospace}
@@ -245,7 +309,7 @@
     0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 18px rgba(255,46,136,.6));transform:scale(1.012)}
     50%{background-position:100% 50%;filter:drop-shadow(0 0 10px rgba(0,229,255,.45));transform:scale(1)}
   }
-  [data-theme="starry"] .bpm-num{text-shadow:0 0 26px rgba(69,211,232,.28)}
+  [data-theme="starry"] .bpm-num{text-shadow:0 0 26px rgba(130,160,255,.3),0 0 64px rgba(110,120,255,.16)}
   .bpm-unit{font-size:15px;font-weight:400;letter-spacing:.4em;color:var(--ink2)}
   .intensity{
     display:flex;align-items:center;justify-content:center;gap:16px;
@@ -336,12 +400,14 @@
     font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans TC",monospace;
     text-shadow:0 0 9px rgba(57,255,106,.8);
   }
-  /* 星野：深藍夜空，星點、細月與星軌 */
+  /* 星空：近黑深藍紫，斜向銀河光帶（場景在 SVG） */
   #themes .theme-btn[data-theme-btn="starry"]{
-    background:linear-gradient(168deg,#0e2742 0%,#07182b 55%,#030c18 100%);
-    color:#eef6fb;border-color:rgba(69,211,232,.42);
+    background:
+      radial-gradient(ellipse 90% 80% at 85% -10%,rgba(90,100,200,.35),transparent 65%),
+      linear-gradient(168deg,#0b1136 0%,#05071e 55%,#01020a 100%);
+    color:#eef1ff;border-color:rgba(140,160,255,.45);
   }
-  #themes .theme-btn[data-theme-btn="starry"] .theme-name{text-shadow:0 0 10px rgba(69,211,232,.5)}
+  #themes .theme-btn[data-theme-btn="starry"] .theme-name{text-shadow:0 0 10px rgba(140,160,255,.55)}
   /* 選中：細外框＋右上角小勾，微微浮起 */
   #themes .theme-btn[aria-pressed="true"]{
     border-color:var(--accent);
@@ -770,25 +836,42 @@
         </svg>
         <span class="theme-idx">03</span><span class="theme-name">野戰</span>
       </button>
-      <button class="theme-btn" type="button" data-theme-btn="starry" aria-pressed="true" aria-label="星野配色">
+      <button class="theme-btn" type="button" data-theme-btn="starry" aria-pressed="true" aria-label="星空配色">
         <svg class="scene" viewBox="0 0 160 52" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-          <defs><mask id="starMoon">
-            <rect width="160" height="52" fill="#fff"/>
-            <circle cx="137" cy="19" r="11.5" fill="#000"/>
-          </mask></defs>
+          <defs>
+            <filter id="galaxyBlur" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+            <linearGradient id="galaxyBand" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#8fa0ff" stop-opacity="0"/>
+              <stop offset=".45" stop-color="#b9b4ff" stop-opacity=".5"/>
+              <stop offset=".62" stop-color="#eef0ff" stop-opacity=".75"/>
+              <stop offset="1" stop-color="#8fa0ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
           <g fill="#fff">
-            <circle cx="66" cy="12" r="1.1" opacity=".7"/><circle cx="84" cy="34" r=".9" opacity=".55"/>
-            <circle cx="96" cy="8" r=".8" opacity=".6"/><circle cx="108" cy="42" r="1" opacity=".65"/>
-            <circle cx="150" cy="10" r="1.1" opacity=".8"/><circle cx="156" cy="44" r=".9" opacity=".55"/>
-            <circle cx="74" cy="44" r=".8" opacity=".45"/>
+            <circle cx="62" cy="10" r=".8" opacity=".45"/><circle cx="78" cy="42" r=".7" opacity=".4"/>
+            <circle cx="92" cy="14" r=".7" opacity=".5"/><circle cx="152" cy="44" r=".8" opacity=".45"/>
+            <circle cx="70" cy="26" r=".6" opacity=".35"/>
           </g>
-          <path d="M100 13 l1.3 3.7 L105 18 l-3.7 1.3 L100 23 l-1.3-3.7 L95 18 l3.7-1.3 Z" fill="#dff3ff" opacity=".9"/>
-          <ellipse cx="130" cy="27" rx="30" ry="9" fill="none" stroke="#45d3e8" stroke-width=".9"
-                   stroke-dasharray="2.5 4" opacity=".55" transform="rotate(-16 130 27)"/>
-          <circle cx="130" cy="24" r="13" fill="#f4ead0" mask="url(#starMoon)"/>
-          <circle cx="154" cy="37" r="2.2" fill="#45d3e8"/>
+          <g filter="url(#galaxyBlur)">
+            <ellipse cx="122" cy="24" rx="52" ry="11" fill="url(#galaxyBand)" transform="rotate(-24 122 24)"/>
+            <ellipse cx="126" cy="22" rx="34" ry="6.5" fill="#cfd2ff" opacity=".4" transform="rotate(-24 126 22)"/>
+            <ellipse cx="118" cy="27" rx="20" ry="4.5" fill="#fff3da" opacity=".3" transform="rotate(-24 118 27)"/>
+          </g>
+          <g fill="#fff">
+            <circle cx="98" cy="40" r=".9" opacity=".8"/><circle cx="108" cy="33" r=".7" opacity=".7"/>
+            <circle cx="114" cy="29" r="1" opacity=".9"/><circle cx="121" cy="25" r=".7" opacity=".75"/>
+            <circle cx="127" cy="21" r=".9" opacity=".85"/><circle cx="134" cy="17" r=".7" opacity=".7"/>
+            <circle cx="141" cy="12" r=".9" opacity=".8"/><circle cx="148" cy="8" r=".7" opacity=".65"/>
+            <circle cx="104" cy="36" r=".6" opacity=".6"/><circle cx="117" cy="31" r=".6" opacity=".55"/>
+            <circle cx="124" cy="27" r=".6" opacity=".6"/><circle cx="131" cy="20" r=".6" opacity=".55"/>
+            <circle cx="138" cy="15" r=".6" opacity=".6"/><circle cx="112" cy="24" r=".6" opacity=".5"/>
+            <circle cx="129" cy="26" r=".6" opacity=".5"/><circle cx="145" cy="17" r=".6" opacity=".55"/>
+          </g>
+          <path d="M136 30 l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9 Z" fill="#e8ecff" opacity=".85"/>
         </svg>
-        <span class="theme-idx">04</span><span class="theme-name">星野</span>
+        <span class="theme-idx">04</span><span class="theme-name">星空</span>
       </button>
     </div>
   </section>
@@ -1017,9 +1100,9 @@
   }
   buildMarquee();
 
-  /* ---------- 配色主題：晨曦／燃霓／野戰／星野 ---------- */
+  /* ---------- 配色主題：晨曦／燃霓／野戰／星空 ---------- */
   var THEMES=["dawn","neon","field","starry"];
-  var LEGACY_THEME={fresh:"dawn",weather:"dawn",terminal:"field",midnight:"starry"};
+  var LEGACY_THEME={fresh:"dawn",weather:"dawn",terminal:"field",midnight:"starry","星野":"starry","星空":"starry"}; // 舊版「星野」儲存值對應到星空主題（內部代號 starry 不變）
   var theme="starry";
   try{
     var saved=window.localStorage.getItem("cadence-theme");
