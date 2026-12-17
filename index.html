@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="starry">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="origin">
+<link rel="icon" href="data:,">
+<title>運動步頻控制器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<script>
+  // 頁面一載入就預先下載 YouTube IFrame API，讓點影片播放時播放器已經就緒。
+  // 主程式還沒跑到時先把 ready 狀態記下來，主程式再接手建立播放器。
+  window.__ytApiReady=false;
+  window.__ytApiFailed=false;
+  window.onYouTubeIframeAPIReady=function(){
+    window.__ytApiReady=true;
+    if(window.__ytApiReadyCb) window.__ytApiReadyCb();
+  };
+</script>
+<script async src="https://www.youtube.com/iframe_api" onerror="window.__ytApiFailed=true"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600&family=Noto+Sans+TC:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+  /* ---------- 配色：同一套細線留白語言，四種氛圍 ---------- */
+  /* 晨曦：標準款，米白底、深墨字、沉穩松綠，白天戶外強光也清楚 */
+  [data-theme="dawn"]{
+    --bg-top:#fbf8f1; --bg-bottom:#f0e9da;
+    --ink:#20261f; --ink2:#5c6656; --ink3:#98a08d;
+    --accent:#1d5c4d; --accent2:#b7791f;
+    --line:rgba(58,72,52,.18);
+    --surface:rgba(255,255,255,.55); --surface2:rgba(255,255,255,.92);
+    --on-accent:#ffffff; --stars:0; --glow:rgba(29,92,77,.22);
+  }
+  /* 燃霓：熱血霓虹，深底、螢光粉紅＋電光青雙強調 */
+  [data-theme="neon"]{
+    --bg-top:#1b0633; --bg-bottom:#070112;
+    --ink:#fff5fa; --ink2:#d8bfe8; --ink3:#9a7ab5;
+    --accent:#ff2e88; --accent2:#00e5ff;
+    --line:rgba(230,180,255,.2);
+    --surface:rgba(255,255,255,.04); --surface2:rgba(255,255,255,.1);
+    --on-accent:#ffffff; --stars:.55; --glow:rgba(255,46,136,.5);
+  }
+  /* 野戰：夜視鏡視野，近純黑深綠底、磷光綠主光、紅外線紅點綴，等寬字 */
+  [data-theme="field"]{
+    --bg-top:#020604; --bg-bottom:#000201;
+    --ink:#c4ffd2; --ink2:#74d98c; --ink3:#3e7d4e;
+    --accent:#39ff6a; --accent2:#ff3131;
+    --line:rgba(57,255,106,.24);
+    --surface:rgba(57,255,106,.04); --surface2:rgba(57,255,106,.1);
+    --on-accent:#001a08; --stars:0; --glow:rgba(57,255,106,.45);
+  }
+  /* 星野：深藍夜空，最接近時鐘截圖，海軍藍漸層＋星點＋青藍 */
+  [data-theme="starry"]{
+    --bg-top:#0c2239; --bg-bottom:#030c18;
+    --ink:#eef6fb; --ink2:#93b2c6; --ink3:#5d7d94;
+    --accent:#45d3e8; --accent2:#7fb8ff;
+    --line:rgba(150,200,225,.16);
+    --surface:rgba(255,255,255,.035); --surface2:rgba(255,255,255,.08);
+    --on-accent:#04222b; --stars:1; --glow:rgba(69,211,232,.45);
+  }
+
+  html{scroll-behavior:smooth;background:var(--bg-bottom)}
+  html:fullscreen{overflow-y:auto}
+  html:-webkit-full-screen{overflow-y:auto}
+  body{
+    margin:0;color:var(--ink);min-height:100vh;
+    background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg-bottom) 70%);
+    background-attachment:fixed;
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+    font-weight:300;
+    padding:0 22px calc(36px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transition:background .6s,color .6s;
+  }
+  /* 星點微光＋頂部一層淡淡光暈 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--stars);
+    background-image:
+      radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.9),transparent 60%),
+      radial-gradient(1px 1px at 84% 9%,rgba(255,255,255,.8),transparent 60%),
+      radial-gradient(1.4px 1.4px at 68% 26%,rgba(255,255,255,.7),transparent 60%),
+      radial-gradient(1px 1px at 30% 38%,rgba(255,255,255,.75),transparent 60%),
+      radial-gradient(1.1px 1.1px at 92% 42%,rgba(255,255,255,.65),transparent 60%),
+      radial-gradient(1px 1px at 6% 55%,rgba(255,255,255,.7),transparent 60%),
+      radial-gradient(1.3px 1.3px at 45% 62%,rgba(255,255,255,.6),transparent 60%),
+      radial-gradient(1px 1px at 76% 71%,rgba(255,255,255,.75),transparent 60%),
+      radial-gradient(1.1px 1.1px at 22% 82%,rgba(255,255,255,.6),transparent 60%),
+      radial-gradient(1px 1px at 58% 90%,rgba(255,255,255,.7),transparent 60%),
+      radial-gradient(1px 1px at 38% 8%,rgba(255,255,255,.65),transparent 60%),
+      radial-gradient(1.2px 1.2px at 95% 84%,rgba(255,255,255,.6),transparent 60%);
+    transition:opacity .6s;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 90% 42% at 50% -6%,var(--glow),transparent 70%);
+    opacity:.16;
+  }
+  /* 星野宇宙星空：遠／中兩層星點平鋪，整層以 transform 極緩慢漂移（GPU 合成、手機不卡）；
+     近層少量亮星在 main::before，漂移稍快形成視差，並帶微光閃爍。星點刻意壓暗壓疏，不搶文字。 */
+  [data-theme="starry"] body::before{
+    inset:-70px;opacity:1;will-change:transform;
+    background-image:
+      radial-gradient(circle at 34px 46px,rgba(255,255,255,.5) 0 1px,transparent 1.7px),
+      radial-gradient(circle at 128px 22px,rgba(210,235,255,.38) 0 .8px,transparent 1.5px),
+      radial-gradient(circle at 205px 88px,rgba(255,255,255,.45) 0 1px,transparent 1.7px),
+      radial-gradient(circle at 76px 132px,rgba(190,225,255,.34) 0 .8px,transparent 1.5px),
+      radial-gradient(circle at 248px 160px,rgba(255,255,255,.4) 0 .9px,transparent 1.6px),
+      radial-gradient(circle at 162px 178px,rgba(220,240,255,.3) 0 .7px,transparent 1.4px),
+      radial-gradient(circle at 62px 74px,rgba(255,255,255,.62) 0 1.4px,transparent 2.4px),
+      radial-gradient(circle at 238px 40px,rgba(200,232,255,.5) 0 1.2px,transparent 2.1px),
+      radial-gradient(circle at 372px 128px,rgba(255,255,255,.56) 0 1.3px,transparent 2.3px),
+      radial-gradient(circle at 148px 224px,rgba(215,238,255,.46) 0 1.1px,transparent 2px),
+      radial-gradient(circle at 318px 272px,rgba(255,255,255,.5) 0 1.2px,transparent 2.1px);
+    background-size:
+      280px 200px,280px 200px,280px 200px,280px 200px,280px 200px,280px 200px,
+      440px 320px,440px 320px,440px 320px,440px 320px,440px 320px;
+    animation:star-drift-far 260s ease-in-out infinite alternate;
+  }
+  @keyframes star-drift-far{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(38px,26px,0)}
+  }
+  [data-theme="starry"] main::before{
+    content:"";position:fixed;inset:-70px;z-index:-1;pointer-events:none;will-change:transform,opacity;
+    background-image:
+      radial-gradient(circle at 96px 118px,rgba(225,245,255,.85) 0 1.6px,rgba(120,200,255,.16) 3.5px,transparent 8px),
+      radial-gradient(circle at 452px 64px,rgba(255,255,255,.75) 0 1.4px,rgba(140,210,255,.13) 3px,transparent 7px),
+      radial-gradient(circle at 596px 268px,rgba(215,240,255,.8) 0 1.5px,rgba(120,200,255,.15) 3.2px,transparent 7.5px),
+      radial-gradient(circle at 268px 392px,rgba(255,250,235,.7) 0 1.3px,rgba(255,230,180,.11) 2.8px,transparent 6.5px);
+    background-size:680px 480px,680px 480px,680px 480px,680px 480px;
+    animation:
+      star-drift-near 180s ease-in-out infinite alternate,
+      star-twinkle 9s ease-in-out infinite alternate;
+  }
+  @keyframes star-drift-near{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(-30px,22px,0)}
+  }
+  @keyframes star-twinkle{
+    from{opacity:.45}
+    to{opacity:.95}
+  }
+  @media (prefers-reduced-motion:reduce){
+    [data-theme="starry"] body::before,
+    [data-theme="starry"] main::before{animation:none}
+  }
+  [data-theme="field"] body,[data-theme="field"] button,
+  [data-theme="field"] input{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans TC",monospace}
+  main{position:relative;z-index:1;max-width:620px;margin:0 auto}
+  button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px;border-radius:6px}
+  .num{font-family:"Manrope","Noto Sans TC",sans-serif}
+  [data-theme="field"] .num{font-family:inherit}
+
+  /* ---------- 鼓勵話跑馬燈：細字橫幅 ---------- */
+  .marquee{
+    border-bottom:1px solid var(--line);
+    overflow:hidden;padding:15px 0 13px;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);
+            mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);
+  }
+  .marquee-track{display:flex;width:max-content;animation:mq-scroll 140s linear infinite;will-change:transform}
+  .marquee:hover .marquee-track{animation-play-state:paused}
+  .mq-copy{display:flex;align-items:center;flex:0 0 auto}
+  .mq-item{font-size:15.5px;font-weight:300;letter-spacing:.06em;color:var(--ink2);white-space:nowrap;padding:0 16px}
+  .mq-sep{font-size:8px;color:var(--accent2);flex:0 0 auto}
+  @keyframes mq-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){
+    .marquee{-webkit-mask-image:none;mask-image:none}
+    .marquee-track{animation:none;width:auto}
+    .mq-copy[aria-hidden="true"]{display:none}
+    .mq-item{white-space:normal;padding:0;line-height:1.6;text-align:center}
+    .mq-item:not(:first-child),.mq-sep{display:none}
+  }
+
+  /* ---------- 螢幕常亮／全螢幕：頂部細線小按鈕 ---------- */
+  .display-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 0}
+  .util-btn{
+    display:inline-flex;align-items:center;gap:9px;min-height:44px;
+    border:1px solid var(--line);border-radius:999px;background:var(--surface);
+    padding:9px 16px;font-size:14px;font-weight:300;letter-spacing:.14em;color:var(--ink2);
+    transition:border-color .25s,background .25s,box-shadow .25s,color .25s;
+  }
+  .util-btn:active{border-color:var(--accent);color:var(--ink)}
+  .util-btn svg{display:block;flex:0 0 auto}
+  .util-btn .dot{
+    width:7px;height:7px;border-radius:50%;flex:0 0 auto;
+    border:1px solid var(--ink3);background:transparent;transition:background .25s,box-shadow .25s,border-color .25s;
+  }
+  .util-btn[aria-pressed="true"]{
+    border-color:var(--accent);background:var(--surface2);color:var(--ink);
+    box-shadow:0 0 0 1px var(--accent),0 0 14px var(--glow);
+  }
+  .util-btn[aria-pressed="true"] .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--glow)}
+  .util-btn.is-unavailable{opacity:.55}
+  [data-theme="field"] .util-btn{border-radius:6px}
+  [data-theme="field"] .util-btn[aria-pressed="true"]{
+    border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2),0 0 14px rgba(255,49,49,.45);
+  }
+  [data-theme="field"] .util-btn[aria-pressed="true"] .dot{background:var(--accent2);border-color:var(--accent2);box-shadow:0 0 8px rgba(255,49,49,.9)}
+  [data-theme="neon"] .util-btn[aria-pressed="true"]{
+    border-color:#ff2e88;box-shadow:0 0 0 1px #ff2e88,0 0 16px rgba(255,46,136,.55),inset 0 0 10px rgba(0,229,255,.2);
+  }
+  .display-status{
+    margin:8px 2px 0;min-height:18px;font-size:12.5px;font-weight:300;
+    letter-spacing:.08em;color:var(--ink3);
+  }
+
+  /* ---------- 現在時間 ---------- */
+  .time-block{text-align:center;padding:34px 0 6px}
+  .clock{
+    font-family:"Manrope","Noto Sans TC",sans-serif;
+    font-size:clamp(58px,16vw,76px);font-weight:200;line-height:1.05;
+    letter-spacing:.02em;font-variant-numeric:tabular-nums;
+  }
+  [data-theme="field"] .clock{font-family:inherit;font-weight:300}
+  .clock-sec{font-size:.38em;font-weight:300;color:var(--accent2);margin-left:.08em}
+  .date-line{margin-top:10px;font-size:15px;font-weight:300;letter-spacing:.14em;color:var(--ink2)}
+  .date-line .sep{color:var(--ink3);margin:0 .5em}
+
+  /* ---------- 步頻：輕字重大數字置中 ---------- */
+  .bpm-block{text-align:center;padding:30px 0 2px}
+  .bpm-label{font-size:13px;font-weight:400;letter-spacing:.5em;text-indent:.5em;color:var(--ink3)}
+  .bpm-line{display:flex;align-items:baseline;justify-content:center;gap:14px;margin-top:4px}
+  .bpm-num{
+    font-family:"Manrope","Noto Sans TC",sans-serif;
+    font-size:clamp(110px,32vw,148px);font-weight:200;line-height:1.02;
+    letter-spacing:.01em;font-variant-numeric:tabular-nums;
+  }
+  [data-theme="field"] .bpm-num{font-family:inherit;font-weight:300}
+  [data-theme="neon"] .bpm-num{
+    font-weight:300;
+    background:linear-gradient(100deg,#ffffff 10%,#ff2e88 38%,#b44dff 62%,#00e5ff 95%);
+    background-size:220% 100%;background-position:0% 50%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 14px rgba(255,46,136,.45));
+    animation:neon-beat var(--beat,.375s) ease-in-out infinite;
+  }
+  /* 跟著步頻閃：跑多快、閃多快，粉與青交替，強度克制 */
+  @keyframes neon-beat{
+    0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 18px rgba(255,46,136,.6));transform:scale(1.012)}
+    50%{background-position:100% 50%;filter:drop-shadow(0 0 10px rgba(0,229,255,.45));transform:scale(1)}
+  }
+  [data-theme="starry"] .bpm-num{text-shadow:0 0 26px rgba(69,211,232,.28)}
+  .bpm-unit{font-size:15px;font-weight:400;letter-spacing:.4em;color:var(--ink2)}
+  .intensity{
+    display:flex;align-items:center;justify-content:center;gap:16px;
+    margin-top:16px;font-size:15.5px;font-weight:300;color:var(--ink2);letter-spacing:.08em;
+  }
+  .intensity::before,.intensity::after{content:"";height:1px;width:44px;background:var(--line)}
+  .intensity b{font-weight:500;color:var(--accent)}
+  @keyframes pulse-dot{0%,100%{opacity:.55}50%{opacity:1}}
+
+  /* ---------- 八個步頻預設：細框兩排 ---------- */
+  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:30px}
+  .preset{
+    position:relative;min-height:72px;padding:12px 2px 14px;
+    border:1px solid var(--line);border-radius:18px;background:var(--surface);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    transition:border-color .25s,background .25s,box-shadow .25s;
+  }
+  .preset .n{
+    font-family:"Manrope","Noto Sans TC",sans-serif;
+    font-size:27px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums;
+  }
+  [data-theme="field"] .preset .n{font-family:inherit}
+  .preset .t{font-size:13.5px;font-weight:300;letter-spacing:.12em;color:var(--ink2);white-space:nowrap}
+  .preset:active{background:var(--surface2)}
+  .preset.active{
+    border-color:var(--accent);background:var(--surface2);
+    box-shadow:0 0 0 1px var(--accent),0 0 18px var(--glow);
+  }
+  .preset.active .n{color:var(--accent);font-weight:500}
+  .preset.active .t{color:var(--ink)}
+  .preset.active::after{
+    content:"";position:absolute;bottom:7px;left:50%;transform:translateX(-50%);
+    width:5px;height:5px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 6px var(--glow);
+  }
+
+  /* ---------- 區塊分隔：髮絲線 ---------- */
+  .section{border-top:1px solid var(--line);margin-top:40px;padding-top:30px}
+  .section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:20px}
+  .section-head h2{font-size:19px;font-weight:400;letter-spacing:.1em;margin:0}
+  .section-head .note{margin-left:auto;font-size:13px;font-weight:300;letter-spacing:.08em;color:var(--ink3);text-align:right}
+
+  /* ---------- 配色選擇：四條橫向細長場景條，一排排好不占空間 ---------- */
+  .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #themes .theme-btn{
+    position:relative;height:48px;padding:0;overflow:hidden;min-width:0;
+    border:1px solid transparent;border-radius:13px;text-align:left;
+    box-shadow:0 4px 12px rgba(0,0,0,.2);
+    transition:border-color .25s,box-shadow .3s,transform .2s;
+  }
+  #themes .theme-btn .scene{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    transition:transform .45s cubic-bezier(.22,.8,.3,1);
+  }
+  /* 兩字名稱靠左垂直置中，場景圖案在右半邊；細長條不放編號 */
+  #themes .theme-btn .theme-idx{display:none}
+  #themes .theme-btn .theme-name{
+    position:absolute;left:11px;top:50%;transform:translateY(-50%);z-index:2;
+    font-size:14.5px;font-weight:400;letter-spacing:.3em;white-space:nowrap;line-height:1;
+  }
+  @media (hover:hover){
+    #themes .theme-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.28)}
+    #themes .theme-btn:hover .scene{transform:scale(1.05)}
+  }
+  #themes .theme-btn:active{transform:translateY(0) scale(.98)}
+  /* 晨曦：米白紙面，松綠日出弧線與地平線（場景在 SVG） */
+  #themes .theme-btn[data-theme-btn="dawn"]{
+    background:linear-gradient(168deg,#fdfaf2 0%,#f6efdd 58%,#e7ecdc 100%);
+    color:#1d5c4d;border-color:rgba(29,92,77,.35);
+  }
+  /* 燃霓：深紫夜店底，霓虹光條斜切 */
+  #themes .theme-btn[data-theme-btn="neon"]{
+    background:
+      radial-gradient(ellipse 90% 60% at 82% 0%,rgba(0,229,255,.22),transparent 65%),
+      radial-gradient(ellipse 100% 70% at 8% 108%,rgba(255,46,136,.32),transparent 65%),
+      linear-gradient(160deg,#1d0538 0%,#12021f 70%);
+    color:#fff5fa;border-color:rgba(255,46,136,.5);
+  }
+  #themes .theme-btn[data-theme-btn="neon"] .theme-name{text-shadow:0 0 10px rgba(255,46,136,.85)}
+  /* 野戰：黑底夜視鏡，綠光準星＋紅點 */
+  #themes .theme-btn[data-theme-btn="field"]{
+    background:
+      radial-gradient(ellipse 85% 70% at 50% 40%,rgba(57,255,106,.16),transparent 68%),
+      linear-gradient(180deg,#031007,#000201);
+    color:#39ff6a;border-color:rgba(57,255,106,.45);
+  }
+  #themes .theme-btn[data-theme-btn="field"] .theme-name{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans TC",monospace;
+    text-shadow:0 0 9px rgba(57,255,106,.8);
+  }
+  /* 星野：深藍夜空，星點、細月與星軌 */
+  #themes .theme-btn[data-theme-btn="starry"]{
+    background:linear-gradient(168deg,#0e2742 0%,#07182b 55%,#030c18 100%);
+    color:#eef6fb;border-color:rgba(69,211,232,.42);
+  }
+  #themes .theme-btn[data-theme-btn="starry"] .theme-name{text-shadow:0 0 10px rgba(69,211,232,.5)}
+  /* 選中：細外框＋右上角小勾，微微浮起 */
+  #themes .theme-btn[aria-pressed="true"]{
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--bg-bottom),0 0 0 3.5px var(--accent),0 8px 18px rgba(0,0,0,.3);
+  }
+  #themes .theme-btn[aria-pressed="true"]::after{
+    content:"✓";position:absolute;top:4px;right:4px;z-index:3;
+    width:16px;height:16px;border-radius:50%;
+    background:var(--accent);color:var(--on-accent);
+    font-size:9.5px;font-weight:700;line-height:16px;text-align:center;
+    box-shadow:0 0 8px var(--glow);
+  }
+  @media (max-width:400px){
+    .themes{gap:6px}
+    #themes .theme-btn .theme-name{font-size:13.5px;letter-spacing:.22em;left:9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #themes .theme-btn .scene{transition:none}
+    #themes .theme-btn:hover .scene{transform:none}
+  }
+
+  /* ---------- 播放器 ---------- */
+  .now-label{font-size:13px;font-weight:300;letter-spacing:.3em;color:var(--ink3)}
+  .now-title{font-size:21px;font-weight:500;line-height:1.45;margin:9px 0 5px;overflow-wrap:anywhere}
+  .now-sub{font-size:14.5px;font-weight:300;color:var(--ink2);margin:0 0 20px}
+  .video{
+    position:relative;width:100%;aspect-ratio:16/9;background:#000;
+    border-radius:18px;overflow:hidden;border:1px solid var(--line);
+  }
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .progress-row{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--ink2);font-weight:300}
+  input[type=range].seek{-webkit-appearance:none;appearance:none;flex:1;height:44px;background:transparent;margin:0;cursor:pointer}
+  input[type=range].seek::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--fill,0%),var(--line) var(--fill,0%))}
+  input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--bg-top);border:1.5px solid var(--accent);margin-top:-6.5px;box-shadow:0 0 8px var(--glow)}
+  input[type=range].seek::-moz-range-track{height:2px;border-radius:2px;background:var(--line)}
+  input[type=range].seek::-moz-range-progress{height:2px;border-radius:2px;background:var(--accent)}
+  input[type=range].seek::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--bg-top);border:1.5px solid var(--accent)}
+  .fallback{
+    margin-top:18px;border:1px solid var(--accent);border-radius:18px;
+    background:var(--surface);padding:20px;box-shadow:0 0 16px var(--glow);
+  }
+  .fallback[hidden]{display:none}
+  .fallback p{margin:0 0 16px;font-size:15.5px;font-weight:300;line-height:1.75;color:var(--ink2)}
+  .fallback a{
+    display:flex;align-items:center;justify-content:center;min-height:56px;
+    border:1px solid var(--accent);border-radius:999px;padding:13px 16px;
+    font-size:16.5px;font-weight:500;letter-spacing:.06em;color:var(--accent);
+    text-decoration:none;text-align:center;background:var(--surface2);
+  }
+  .search-btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;
+    border:1px solid var(--line);border-radius:999px;padding:15px 14px;min-height:56px;
+    font-size:16px;font-weight:400;letter-spacing:.05em;color:var(--ink);
+    text-decoration:none;background:var(--surface);text-align:center;
+    transition:border-color .25s;
+  }
+  .search-btn:active{border-color:var(--accent)}
+
+  /* ---------- 音樂清單：髮絲線分隔列 ---------- */
+  .list-sub{font-size:14.5px;font-weight:300;color:var(--ink2);line-height:1.75;margin:-8px 0 8px}
+  .track{
+    display:flex;align-items:center;gap:12px;
+    border-top:1px solid var(--line);padding:8px 2px;min-height:76px;
+  }
+  .track:first-child{border-top:none}
+  .track-main{
+    flex:1;min-width:0;display:flex;align-items:center;gap:16px;text-align:left;
+    padding:8px 0;min-height:56px;
+  }
+  .track .idx{
+    font-family:"Manrope","Noto Sans TC",sans-serif;
+    font-size:21px;font-weight:200;color:var(--ink3);
+    flex:0 0 28px;text-align:center;font-variant-numeric:tabular-nums;
+  }
+  [data-theme="field"] .track .idx{font-family:inherit}
+  .track .meta{min-width:0}
+  .track .name{display:block;font-size:16.5px;font-weight:400;line-height:1.45;overflow-wrap:anywhere}
+  .track .meta-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+  .style-pill{font-size:13px;font-weight:400;letter-spacing:.1em;color:var(--accent)}
+  .track .dur{font-size:13.5px;font-weight:300;color:var(--ink2)}
+  .track .playing{display:none;align-items:center;gap:6px;font-size:13px;font-weight:400;letter-spacing:.08em;color:var(--accent)}
+  .track .playing::before{
+    content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 7px var(--glow);animation:pulse-dot 1.6s ease-in-out infinite;
+  }
+  .track.active .idx{color:var(--accent);font-weight:500}
+  .track.active .name{font-weight:500}
+  .track.active .playing{display:inline-flex}
+  .track-open{
+    flex:0 0 auto;display:flex;align-items:center;min-height:52px;
+    border:1px solid var(--line);border-radius:999px;background:var(--surface);
+    padding:10px 15px;font-size:13.5px;font-weight:400;letter-spacing:.04em;
+    color:var(--ink2);text-decoration:none;white-space:nowrap;
+    transition:border-color .25s,color .25s;
+  }
+  .track-open:active{border-color:var(--accent);color:var(--accent)}
+  @media (max-width:420px){
+    body{padding-left:18px;padding-right:18px}
+    .track{gap:8px}
+    .track-main{gap:12px}
+    .track-open{padding:10px 12px;font-size:13px}
+    .preset .n{font-size:25px}
+  }
+
+  /* 燃霓夜店風：舞池燈光格紋（取代星點） */
+  [data-theme="neon"] body::before{
+    opacity:.5;
+    background-image:
+      linear-gradient(rgba(255,46,136,.13) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(0,229,255,.11) 1px,transparent 1px);
+    background-size:52px 52px;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 45%,#000 100%);
+            mask-image:linear-gradient(180deg,transparent 0%,#000 45%,#000 100%);
+  }
+  /* 燃霓：粉／紫／青光暈緩慢流動 */
+  [data-theme="neon"] body::after{
+    opacity:.55;
+    background:
+      radial-gradient(ellipse 70% 38% at 18% 0%,rgba(255,46,136,.5),transparent 70%),
+      radial-gradient(ellipse 65% 36% at 85% 12%,rgba(0,229,255,.38),transparent 70%),
+      radial-gradient(ellipse 80% 42% at 50% 108%,rgba(140,60,255,.42),transparent 70%);
+    background-size:160% 160%;
+    animation:neon-drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes neon-drift{
+    from{background-position:0% 0%,100% 0%,50% 100%}
+    to{background-position:55% 30%,35% 45%,50% 55%}
+  }
+  [data-theme="neon"] .clock{text-shadow:0 0 22px rgba(180,77,255,.45)}
+  /* 播放鍵與選中按鈕：霓虹燈管 */
+  @keyframes neon-tube{
+    0%,100%{box-shadow:0 0 22px rgba(255,46,136,.75),0 0 48px rgba(255,46,136,.35),inset 0 0 18px rgba(0,229,255,.4)}
+    50%{box-shadow:0 0 12px rgba(255,46,136,.45),0 0 30px rgba(0,229,255,.3),inset 0 0 12px rgba(0,229,255,.25)}
+  }
+  [data-theme="neon"] .preset.active,[data-theme="neon"] .theme-btn[aria-pressed="true"]{
+    border-color:#ff2e88;
+    box-shadow:0 0 0 1px #ff2e88,0 0 16px rgba(255,46,136,.55),inset 0 0 12px rgba(0,229,255,.22);
+  }
+  [data-theme="neon"] .preset.active .n{color:#00e5ff;text-shadow:0 0 12px rgba(0,229,255,.7)}
+  @media (prefers-reduced-motion:reduce){
+    [data-theme="neon"] .bpm-num,[data-theme="neon"] body::after{animation:none}
+  }
+  /* 野戰夜視鏡：掃描線＋暗角＋四角取景框，取代星點 */
+  [data-theme="field"] body::before{
+    opacity:1;
+    background-image:
+      repeating-linear-gradient(0deg,rgba(57,255,106,.04) 0 1px,transparent 1px 3px),
+      radial-gradient(ellipse 105% 90% at 50% 42%,transparent 52%,rgba(0,0,0,.6) 100%),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55)),
+      linear-gradient(rgba(57,255,106,.55),rgba(57,255,106,.55));
+    background-size:
+      100% 100%,100% 100%,
+      26px 2px,2px 26px,26px 2px,2px 26px,
+      26px 2px,2px 26px,26px 2px,2px 26px;
+    background-position:
+      0 0,0 0,
+      14px 14px,14px 14px,
+      calc(100% - 40px) 14px,calc(100% - 16px) 14px,
+      14px calc(100% - 16px),14px calc(100% - 40px),
+      calc(100% - 40px) calc(100% - 16px),calc(100% - 16px) calc(100% - 40px);
+    background-repeat:no-repeat;
+  }
+  /* 鏡筒中央的綠光，底部透一點紅外線紅 */
+  [data-theme="field"] body::after{
+    opacity:1;
+    background:
+      radial-gradient(ellipse 85% 55% at 50% 34%,rgba(57,255,106,.13),transparent 70%),
+      radial-gradient(ellipse 80% 40% at 50% 112%,rgba(255,49,49,.1),transparent 70%);
+  }
+  /* 磷光綠光暈：全文淡淡發光，大數字與時鐘更亮 */
+  [data-theme="field"] body{text-shadow:0 0 5px rgba(57,255,106,.22)}
+  [data-theme="field"] .clock{color:#d8ffe1;text-shadow:0 0 14px rgba(57,255,106,.55),0 0 38px rgba(57,255,106,.28)}
+  [data-theme="field"] .clock-sec{text-shadow:0 0 10px rgba(255,49,49,.8)}
+  [data-theme="field"] .bpm-num{
+    color:#d8ffe1;
+    text-shadow:0 0 14px rgba(57,255,106,.65),0 0 46px rgba(57,255,106,.35);
+  }
+  [data-theme="field"] .mq-sep{text-shadow:0 0 8px rgba(255,49,49,.9)}
+  /* 紅光點綴：目前強度、選中狀態、播放鍵、播放中指示、警示框 */
+  [data-theme="field"] .intensity b{color:#ff5a4e;text-shadow:0 0 10px rgba(255,49,49,.7)}
+  [data-theme="field"] .preset.active,
+  [data-theme="field"] .theme-btn[aria-pressed="true"]{
+    border-color:var(--accent2);
+    box-shadow:0 0 0 1px var(--accent2),0 0 16px rgba(255,49,49,.45),inset 0 0 12px rgba(57,255,106,.08);
+  }
+  [data-theme="field"] .preset.active .n{color:#ff5a4e;text-shadow:0 0 12px rgba(255,49,49,.75)}
+  [data-theme="field"] .preset.active::after,
+  [data-theme="field"] .theme-btn[aria-pressed="true"]::after{
+    background:var(--accent2);box-shadow:0 0 8px rgba(255,49,49,.9);
+  }
+  [data-theme="field"] .track .playing{color:#ff5a4e}
+  [data-theme="field"] .track .playing::before{
+    background:var(--accent2);box-shadow:0 0 8px rgba(255,49,49,.9);
+  }
+  [data-theme="field"] .fallback{border-color:var(--accent2);box-shadow:0 0 16px rgba(255,49,49,.35)}
+  [data-theme="field"] .fallback a{border-color:var(--accent2);color:#ff5a4e}
+  [data-theme="field"] .video{border-color:rgba(57,255,106,.38);box-shadow:0 0 18px rgba(57,255,106,.14)}
+  [data-theme="field"] .preset,[data-theme="field"] .theme-btn,
+  [data-theme="field"] .video,[data-theme="field"] .fallback{border-radius:6px}
+
+  /* ---------- 收藏 ---------- */
+  .toggle-btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:10px 18px;font-size:15px;font-weight:300;letter-spacing:.1em;color:var(--ink2);transition:border-color .25s,background .25s,box-shadow .25s,color .25s,transform .15s}
+  .toggle-btn:active{transform:translateY(1px)}
+  .toggle-btn svg{display:block;flex:0 0 auto}
+  .toggle-btn .state{font-size:13px;color:var(--ink3);letter-spacing:.06em}
+  .toggle-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--surface2);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--accent),0 0 14px var(--glow)}
+  .toggle-btn[aria-pressed="true"] .state{color:var(--accent)}
+  [data-theme="field"] .toggle-btn{border-radius:6px}
+  [data-theme="field"] .toggle-btn[aria-pressed="true"]{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2),0 0 14px rgba(255,49,49,.45)}
+  [data-theme="field"] .toggle-btn[aria-pressed="true"] .state{color:#ff5a4e}
+  .list-tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}
+  .fav-btn{flex:0 0 auto;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid transparent;color:var(--ink3);transition:border-color .25s,background .25s,color .25s,transform .15s}
+  .fav-btn svg{display:block}
+  .fav-btn .heart-fill{display:none}
+  .fav-btn:active{transform:scale(.92)}
+  .fav-btn[aria-pressed="true"]{color:var(--accent);border-color:var(--line);background:var(--surface)}
+  .fav-btn[aria-pressed="true"] .heart-fill{display:block}
+  .fav-btn[aria-pressed="true"] .heart-line{display:none}
+  [data-theme="field"] .fav-btn[aria-pressed="true"]{color:#ff5a4e;box-shadow:0 0 12px rgba(255,49,49,.35)}
+  [data-theme="neon"] .fav-btn[aria-pressed="true"]{color:#ff2e88;box-shadow:0 0 12px rgba(255,46,136,.45)}
+  .fav-tag{font-size:13px;font-weight:500;letter-spacing:.08em;color:var(--accent)}
+  [data-theme="field"] .fav-tag{color:#ff5a4e}
+  .bpm-tag{font-size:13px;font-weight:400;letter-spacing:.06em;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+  .empty-fav{border-top:1px solid var(--line);padding:34px 8px;text-align:center;font-size:15.5px;font-weight:300;line-height:1.85;color:var(--ink2)}
+  @media (max-width:420px){.fav-btn{width:46px;height:46px}.track-open{padding:10px}}
+
+  /* ---------- 野戰三度空間：夜視鏡縱深（只做野戰，其他主題不加視差） ---------- */
+  [data-theme="field"] body::before{
+    inset:-36px;transform:translate3d(calc(var(--px,0)*-10px),calc(var(--py,0)*-8px),0);
+    background-image:
+      repeating-linear-gradient(0deg,rgba(57,255,106,.045) 0 1px,transparent 1px 3px),
+      radial-gradient(ellipse 92% 78% at 50% 42%,transparent 46%,rgba(0,0,0,.82) 100%),
+      linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),
+      linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),
+      linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),
+      linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6)),linear-gradient(rgba(57,255,106,.6),rgba(57,255,106,.6));
+  }
+  [data-theme="field"] body::after{
+    transform:translate3d(calc(var(--px,0)*16px),calc(var(--py,0)*12px),0);
+    background:
+      radial-gradient(ellipse 52% 38% at 50% 36%,rgba(57,255,106,.17),transparent 72%),
+      radial-gradient(ellipse 88% 62% at 50% 44%,rgba(57,255,106,.07),transparent 78%),
+      radial-gradient(ellipse 80% 40% at 50% 112%,rgba(255,49,49,.1),transparent 70%);
+  }
+  [data-theme="field"] main::before{
+    content:"";position:fixed;inset:-24px;z-index:-1;pointer-events:none;opacity:.55;
+    transform:translate3d(calc(var(--px,0)*7px),calc(var(--py,0)*5px),0);
+    background-image:
+      linear-gradient(90deg,transparent calc(50% - .5px),rgba(57,255,106,.34) 50%,transparent calc(50% + .5px)),
+      linear-gradient(0deg,transparent calc(50% - .5px),rgba(57,255,106,.34) 50%,transparent calc(50% + .5px)),
+      radial-gradient(circle at 50% 50%,transparent 116px,rgba(57,255,106,.3) 117px,rgba(57,255,106,.3) 118px,transparent 120px),
+      radial-gradient(circle at 50% 50%,transparent 188px,rgba(57,255,106,.18) 189px,rgba(57,255,106,.18) 190px,transparent 192px),
+      radial-gradient(circle at 50% 50%,transparent 272px,rgba(57,255,106,.1) 273px,rgba(57,255,106,.1) 274px,transparent 276px),
+      repeating-linear-gradient(0deg,rgba(57,255,106,.45) 0 1px,transparent 1px 44px);
+    background-size:100% 210px,300px 100%,100% 100%,100% 100%,100% 100%,16px 44vh;
+    background-position:center,center,center,center,center,right 40px center;
+    background-repeat:no-repeat;
+    -webkit-mask-image:radial-gradient(ellipse 86% 72% at 50% 46%,#000 55%,transparent 96%);
+            mask-image:radial-gradient(ellipse 86% 72% at 50% 46%,#000 55%,transparent 96%);
+  }
+  [data-theme="field"] main::after{
+    content:"";position:fixed;left:0;right:0;top:0;height:120px;z-index:-1;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(57,255,106,.07) 72%,rgba(57,255,106,.16) 98%,transparent);
+    animation:field-scan 16s linear infinite;will-change:transform;
+  }
+  @keyframes field-scan{from{transform:translateY(-140px)}to{transform:translateY(110vh)}}
+  [data-theme="field"] .preset,[data-theme="field"] .theme-btn,[data-theme="field"] .util-btn,
+  [data-theme="field"] .toggle-btn,[data-theme="field"] .track-open,
+  [data-theme="field"] .search-btn{
+    background:rgba(4,26,12,.42);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+    box-shadow:inset 0 1px 0 rgba(140,255,170,.22),0 10px 24px rgba(0,0,0,.55),0 0 14px rgba(57,255,106,.1);
+    transition:border-color .25s,background .25s,box-shadow .25s,transform .15s;
+  }
+  [data-theme="field"] .preset.active{transform:translateY(-2px)}
+  [data-theme="field"] .preset.active,[data-theme="field"] .theme-btn[aria-pressed="true"]{
+    box-shadow:inset 0 1px 0 rgba(255,160,150,.35),0 14px 28px rgba(0,0,0,.6),0 0 0 1px var(--accent2),0 0 18px rgba(255,49,49,.45);
+  }
+  [data-theme="field"] .preset:active,[data-theme="field"] .theme-btn:active,
+  [data-theme="field"] .util-btn:active,[data-theme="field"] .toggle-btn:active{
+    transform:translateY(1px) scale(.985);
+    box-shadow:inset 0 1px 0 rgba(140,255,170,.12),0 4px 12px rgba(0,0,0,.6);
+  }
+  [data-theme="field"] .bpm-num{text-shadow:0 0 14px rgba(57,255,106,.65),0 0 46px rgba(57,255,106,.35),0 18px 34px rgba(0,0,0,.75)}
+  [data-theme="field"] .clock{text-shadow:0 0 14px rgba(57,255,106,.55),0 0 38px rgba(57,255,106,.28),0 12px 26px rgba(0,0,0,.7)}
+  [data-theme="field"] .track{transition:background .25s,transform .2s,box-shadow .25s;border-radius:8px}
+  [data-theme="field"] .track.active{background:rgba(4,26,12,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(140,255,170,.2),0 10px 22px rgba(0,0,0,.5);transform:translateY(-1px)}
+  @media (hover:hover){[data-theme="field"] .track:hover{transform:translateY(-1px);background:rgba(4,26,12,.35)}}
+  @media (prefers-reduced-motion:reduce){
+    [data-theme="field"] main::after{animation:none;display:none}
+    [data-theme="field"] body::before,[data-theme="field"] body::after,[data-theme="field"] main::before{transform:none}
+    [data-theme="field"] .preset.active,[data-theme="field"] .theme-btn[aria-pressed="true"],[data-theme="field"] .track.active{transform:none}
+  }
+  .tip{
+    border-top:1px solid var(--line);margin:40px 0 0;padding-top:24px;
+    font-size:14px;font-weight:300;line-height:1.85;color:var(--ink2);letter-spacing:.02em;
+  }
+  @media (prefers-reduced-motion:reduce){body,.preset,.theme-btn{transition:none}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 螢幕常亮／全螢幕 -->
+  <div class="display-bar">
+    <button class="util-btn" id="wakeBtn" type="button" aria-pressed="false" aria-label="螢幕常亮開關">
+      <span class="dot" aria-hidden="true"></span><span id="wakeLabel">螢幕常亮</span>
+    </button>
+    <button class="util-btn" id="fsBtn" type="button" aria-pressed="false" aria-label="進入全螢幕">
+      <svg id="iconExpand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <svg id="iconCompress" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      <span id="fsLabel">全螢幕</span>
+    </button>
+  </div>
+  <p class="display-status" id="displayStatus" aria-live="polite">螢幕常亮需要時手動開啟</p>
+
+  <!-- 鼓勵話跑馬燈 -->
+  <div class="marquee" role="marquee" aria-label="鼓勵的話">
+    <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
+
+  <!-- 現在時間 -->
+  <div class="time-block">
+    <div class="clock" id="clock" aria-label="現在時間">--:--<span class="clock-sec">:--</span></div>
+    <div class="date-line"><span id="dateLine"></span><span class="sep">·</span><span id="weekLine"></span></div>
+  </div>
+
+  <!-- 步頻 -->
+  <section aria-label="步頻選擇">
+    <div class="bpm-block">
+      <div class="bpm-label">目前步頻</div>
+      <div class="bpm-line">
+        <span class="bpm-num" id="bpmNum" aria-live="polite">160</span>
+        <span class="bpm-unit">BPM</span>
+      </div>
+      <div class="intensity"><span><b id="intensityName">穩定跑</b>・依體感調整</span></div>
+    </div>
+    <div class="presets" id="presets" role="group" aria-label="選擇步頻"></div>
+
+  </section>
+
+  <!-- 播放器 -->
+  <section class="section" aria-label="音樂播放器">
+    <div class="now-label">目前曲目</div>
+    <h1 class="now-title" id="nowTitle"></h1>
+    <p class="now-sub" id="nowSub"></p>
+    <div class="video">
+      <!-- 由 YouTube IFrame API 在載入時建立播放器 iframe；API 被擋住時改手動嵌入 -->
+      <div id="ytframe"></div>
+    </div>
+    <div class="progress-row">
+      <span id="curTime">0:00</span>
+      <input type="range" class="seek" id="seek" min="0" max="1000" value="0" aria-label="播放進度">
+      <span id="durTime">--:--</span>
+    </div>
+    <div class="fallback" id="fallback" hidden>
+      <p id="fallbackMsg">音樂還沒開始播放，可能是這個檢視環境擋住了 YouTube 播放器。點下面按鈕，直接在 YouTube 開啟這首播放。</p>
+      <a id="fallbackLink" target="_blank" rel="noopener">在 YouTube 開啟播放這首</a>
+    </div>
+    <a class="search-btn" id="searchBtn" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <span id="searchLabel">在 YouTube 搜尋 160 BPM 音樂</span>
+    </a>
+  </section>
+
+
+  <!-- 配色 -->
+  <section class="section" aria-label="桌面配色">
+    <div class="section-head"><h2>桌面配色</h2></div>
+    <div class="themes" id="themes" role="group" aria-label="選擇配色">
+      <button class="theme-btn" type="button" data-theme-btn="dawn" aria-pressed="false" aria-label="晨曦配色">
+        <svg class="scene" viewBox="0 0 160 52" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs><linearGradient id="dawnSun" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#eec25e"/><stop offset="1" stop-color="#d98e2b"/>
+          </linearGradient></defs>
+          <path d="M94 40 A34 34 0 0 1 162 40" fill="none" stroke="#1d5c4d" stroke-width="1" opacity=".28"/>
+          <path d="M104 40 A24 24 0 0 1 152 40" fill="none" stroke="#1d5c4d" stroke-width="1" opacity=".5"/>
+          <path d="M114 40 A14 14 0 0 1 142 40 Z" fill="url(#dawnSun)"/>
+          <path d="M120 40 A8 8 0 0 1 136 40" fill="none" stroke="#fdf6e0" stroke-width="1" opacity=".65"/>
+          <path d="M82 15 q3.5-3.5 7 0 q3.5-3.5 7 0" fill="none" stroke="#1d5c4d" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+          <line x1="0" y1="40" x2="160" y2="40" stroke="#1d5c4d" stroke-width="1.4"/>
+          <line x1="18" y1="45.5" x2="152" y2="45.5" stroke="#1d5c4d" stroke-width="1" opacity=".4"/>
+          <line x1="48" y1="49.5" x2="142" y2="49.5" stroke="#b7791f" stroke-width="1" opacity=".55"/>
+        </svg>
+        <span class="theme-idx">01</span><span class="theme-name">晨曦</span>
+      </button>
+      <button class="theme-btn" type="button" data-theme-btn="neon" aria-pressed="false" aria-label="燃霓配色">
+        <svg class="scene" viewBox="0 0 160 52" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <g stroke-linecap="round">
+            <line x1="90" y1="54" x2="126" y2="-2" stroke="#ff2e88" stroke-width="8" opacity=".28"/>
+            <line x1="90" y1="54" x2="126" y2="-2" stroke="#ff2e88" stroke-width="3"/>
+            <line x1="112" y1="54" x2="148" y2="-2" stroke="#b44dff" stroke-width="7" opacity=".3"/>
+            <line x1="112" y1="54" x2="148" y2="-2" stroke="#c77dff" stroke-width="2.4"/>
+            <line x1="134" y1="54" x2="166" y2="4" stroke="#00e5ff" stroke-width="6" opacity=".3"/>
+            <line x1="134" y1="54" x2="166" y2="4" stroke="#00e5ff" stroke-width="2"/>
+          </g>
+          <g stroke="#00e5ff" stroke-width=".8" opacity=".3">
+            <line x1="0" y1="43" x2="160" y2="43"/><line x1="0" y1="48.5" x2="160" y2="48.5"/>
+          </g>
+          <circle cx="98" cy="12" r="1.8" fill="#fff"/><circle cx="152" cy="34" r="1.3" fill="#ffd6ea"/>
+        </svg>
+        <span class="theme-idx">02</span><span class="theme-name">燃霓</span>
+      </button>
+      <button class="theme-btn" type="button" data-theme-btn="field" aria-pressed="false" aria-label="野戰配色">
+        <svg class="scene" viewBox="0 0 160 52" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs><pattern id="fieldScan" width="4" height="5" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="4" y2="0" stroke="#39ff6a" stroke-width=".7" opacity=".14"/>
+          </pattern></defs>
+          <rect width="160" height="52" fill="url(#fieldScan)"/>
+          <g fill="none" stroke="#39ff6a" stroke-width="1.6" stroke-linecap="square" opacity=".85">
+            <path d="M146 5 H155 V14"/><path d="M155 38 V47 H146"/>
+          </g>
+          <circle cx="128" cy="26" r="17" fill="none" stroke="#39ff6a" stroke-width="1.1" opacity=".75"/>
+          <circle cx="128" cy="26" r="10.5" fill="none" stroke="#39ff6a" stroke-width=".9" stroke-dasharray="3 4" opacity=".6"/>
+          <g stroke="#39ff6a" stroke-width="1.3" opacity=".9">
+            <line x1="128" y1="2" x2="128" y2="17"/><line x1="128" y1="35" x2="128" y2="50"/>
+            <line x1="104" y1="26" x2="119" y2="26"/><line x1="137" y1="26" x2="152" y2="26"/>
+          </g>
+          <circle cx="128" cy="26" r="4.5" fill="none" stroke="#ff3131" stroke-width=".9" opacity=".8"/>
+          <circle cx="128" cy="26" r="2.2" fill="#ff3131"/>
+        </svg>
+        <span class="theme-idx">03</span><span class="theme-name">野戰</span>
+      </button>
+      <button class="theme-btn" type="button" data-theme-btn="starry" aria-pressed="true" aria-label="星野配色">
+        <svg class="scene" viewBox="0 0 160 52" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs><mask id="starMoon">
+            <rect width="160" height="52" fill="#fff"/>
+            <circle cx="137" cy="19" r="11.5" fill="#000"/>
+          </mask></defs>
+          <g fill="#fff">
+            <circle cx="66" cy="12" r="1.1" opacity=".7"/><circle cx="84" cy="34" r=".9" opacity=".55"/>
+            <circle cx="96" cy="8" r=".8" opacity=".6"/><circle cx="108" cy="42" r="1" opacity=".65"/>
+            <circle cx="150" cy="10" r="1.1" opacity=".8"/><circle cx="156" cy="44" r=".9" opacity=".55"/>
+            <circle cx="74" cy="44" r=".8" opacity=".45"/>
+          </g>
+          <path d="M100 13 l1.3 3.7 L105 18 l-3.7 1.3 L100 23 l-1.3-3.7 L95 18 l3.7-1.3 Z" fill="#dff3ff" opacity=".9"/>
+          <ellipse cx="130" cy="27" rx="30" ry="9" fill="none" stroke="#45d3e8" stroke-width=".9"
+                   stroke-dasharray="2.5 4" opacity=".55" transform="rotate(-16 130 27)"/>
+          <circle cx="130" cy="24" r="13" fill="#f4ead0" mask="url(#starMoon)"/>
+          <circle cx="154" cy="37" r="2.2" fill="#45d3e8"/>
+        </svg>
+        <span class="theme-idx">04</span><span class="theme-name">星野</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 清單 -->
+  <section class="section" aria-label="音樂清單">
+    <div class="section-head"><h2 id="listTitle">160 BPM 音樂清單</h2><span class="note" id="listCount">共 10 首</span></div>
+    <p class="list-sub" id="listSub">每一首都是連續運動音樂，風格標在歌名下方。點任一首直接播放，播完自動隨機接下一首；愛心可以收藏喜歡的歌，跨步頻都留著。</p>
+    <div class="list-tools">
+      <button class="toggle-btn" id="favOnlyBtn" type="button" aria-pressed="false" aria-label="只看收藏開關">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5S4 15.4 2.6 10.9C1.7 8 3.6 5 6.7 5c1.9 0 3.5 1 5.3 3 1.8-2 3.4-3 5.3-3 3.1 0 5 3 4.1 5.9C20 15.4 12 20.5 12 20.5z"/></svg>
+        只看收藏<span class="state" id="favCount">0 首</span>
+      </button>
+    </div>
+    <div id="trackList"></div>
+  </section>
+
+  <p class="tip">小提醒：步頻是「每分鐘踩幾步」。跟不上音樂時先縮短步幅、加快換腳，不要硬跨大步；膝蓋或腳踝不舒服就把 BPM 調低。跑完先用 120 緩走 3–5 分鐘讓心率慢慢降，再降到 110 散步收尾。音樂由 YouTube 提供，播放會用到網路流量，建議連 Wi-Fi 或留意行動數據用量。</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var PRESETS = [
+    {bpm:110, label:"散步"},
+    {bpm:120, label:"緩走"},
+    {bpm:150, label:"慢跑"},
+    {bpm:155, label:"輕鬆跑"},
+    {bpm:160, label:"穩定跑"},
+    {bpm:165, label:"節奏跑"},
+    {bpm:170, label:"跑步"},
+    {bpm:175, label:"快跑"}
+  ];
+  // 每個預設 BPM 十首，風格分散（動漫／K-pop／EDM／搖滾／Lo-fi／City Pop／Phonk／J-Pop 等）。新增 32 首同樣逐一查證 oEmbed＋embed playableInEmbed=true。
+  // 全部 video ID 均經 YouTube oEmbed＋embed 頁（playableInEmbed）逐一查證可嵌入，
+  // 標題含該 BPM 或區間涵蓋該 BPM；查不到該風格精確 BPM 者用最接近區間並照實標題。
+  var PLAYLISTS = {
+    110:[
+      {id:"NOFIxqKtLTk", name:"Exercise Music 110 BPM・30 Minutes Beginner Cardio", dur:"30 分鐘", style:"運動混音"},
+      {id:"tIGY7-JB7bs", name:"Fat Burning Walking Music 110 BPM・Walking Workout Vol.2", dur:"約 30 分鐘", style:"運動混音"},
+      {id:"nfUfbvpOlSI", name:"BPM 110 Walking / Workout BGM Playlist", dur:"1 小時", style:"日系 BGM"},
+      {id:"PQnONNMXpFg", name:"Sunny Steps (110 BPM)・Energetic K-POP Walking Music", dur:"76 分鐘", style:"K-pop"},
+      {id:"Rji99hac5I4", name:"Workout & Running・110BPM HOUSE BGM", dur:"22 分鐘", style:"House"},
+      {id:"DdGRjQEn0SA", name:"STEADY・1 Hour Deep House Music (110 BPM)", dur:"1 小時", style:"Deep House"},
+      {id:"IGaiaVbs7m8", name:"Walking Music Playlist 110 BPM・EDM Jogging & Workout", dur:"2 小時", style:"EDM"},
+      {id:"O9dYM9AFaH4", name:"Rooftop Vibes・Jazz House Lo-fi 110 BPM", dur:"約 2 小時", style:"Lo-fi"},
+      {id:"82Rtqsp0z9A", name:"City Pop Walking Music 110 BPM", dur:"42 分鐘", style:"City Pop"},
+      {id:"6bO_ltF-Uro", name:"DEEP BASS FITNESS・110 BPM Motivation Mix", dur:"35 分鐘", style:"Deep Bass"}
+    ],
+    120:[
+      {id:"uTLLS0oWjQc", name:"30 Min Walking Pad Workout Music・120 BPM Instrumental", dur:"30 分鐘", style:"運動混音"},
+      {id:"R_aOODgJQ18", name:"120 BPM Walking Workout Music・Funky Disco Indoor Walk", dur:"60 分鐘", style:"Disco"},
+      {id:"nMNqWNAp_pY", name:"Best Walking Music 2026・120 BPM Walking Playlist", dur:"2 小時", style:"運動混音"},
+      {id:"ccw6jxhQoZ4", name:"Stray Kids Workout Playlist・120–137 BPM", dur:"43 分鐘", style:"K-pop"},
+      {id:"QBpXzCdxPyA", name:"cozy lofi vibes・120 BPM chill beats", dur:"2 小時", style:"Lo-fi"},
+      {id:"n2NB-cWnGNM", name:"Future House Workout Mix・Japanese Female Vocals・120–126 BPM", dur:"1 小時", style:"日系"},
+      {id:"ytLAeONjxfk", name:"Garage Gym Hard Rock Workout Mix・120 BPM", dur:"1 小時", style:"Hard Rock"},
+      {id:"w4W8et2qCgM", name:"Tempo = Power・120 BPM Cinematic Phonk", dur:"60 分鐘", style:"Phonk"},
+      {id:"pqgMGZnOYww", name:"Premium City Pop 120 BPM Deep Work Engine", dur:"2 小時", style:"City Pop"},
+      {id:"E6xlJ5LAR8s", name:"120 BPM EDM Non Stop Workout・Cycling / Spinning", dur:"1 小時", style:"EDM"}
+    ],
+    150:[
+      {id:"S-a0YU6Jtu4", name:"30 Min 150 BPM Workout & Running Mix・Synthwave", dur:"30 分鐘", style:"Synthwave"},
+      {id:"SZbT5ZW3pPA", name:"TOKYO MORNING RUN・150 BPM Japanese EDM Running Music", dur:"30 分鐘", style:"日系 EDM"},
+      {id:"yADu1_rM0Ik", name:"Running Music for Treadmill Workouts・150 BPM Pace Control Mix", dur:"約 1 小時", style:"運動混音"},
+      {id:"2FH8PaxR1wA", name:"러닝 케이던스 150 BPM KPOP 댄스・KPOP Running Mix", dur:"31 分鐘", style:"K-pop"},
+      {id:"EMvzfiKey-I", name:"ANIME RAP METAL VOL. 1・150 BPM", dur:"34 分鐘", style:"動漫"},
+      {id:"6UeF6Tv3Qds", name:"1 Hour Kawaii Hardstyle Mix・150 BPM", dur:"1 小時", style:"日系"},
+      {id:"xR0C3jorzNk", name:"Gym Phonk Workout Mix・150 BPM", dur:"1 小時", style:"Phonk"},
+      {id:"Vf2ZZVHOerw", name:"150 BPM Electro Rock・Extreme Power Workout", dur:"1 小時", style:"Electro Rock"},
+      {id:"OzgmBUcFPS4", name:"150 BPM 超慢跑音樂・LoFi / Bossa Nova", dur:"90 分鐘", style:"Lo-fi"},
+      {id:"tSEb8kIA_zI", name:"Synthwave Running Music・150 BPM City Jogging Mix", dur:"約 1.5 小時", style:"Synthwave"}
+    ],
+    155:[
+      {id:"4BHX4F6ZPH8", name:"NEON CHASE・30 Min Cyberpunk EDM（155 BPM）", dur:"30 分鐘", style:"EDM"},
+      {id:"P_05J2wVG30", name:"Best Running Music 2026・150–160 BPM NO QUIT MODE", dur:"1 小時", style:"運動混音"},
+      {id:"h1MLj-2yZz8", name:"Tempo Tuesday Playlist・145–158 BPM", dur:"1 小時", style:"運動混音"},
+      {id:"Bq8RI7S6jYA", name:"155 BPM Workout Music・Korean Dance Workout Playlist", dur:"約 2.5 小時", style:"K-pop"},
+      {id:"_Cy6EErX4jA", name:"Final Set Energy・J-Pop Rock Instrumental・155 BPM", dur:"約 1.5 小時", style:"J-Pop 搖滾"},
+      {id:"vOtyovva-t4", name:"NO MERCY・155 BPM PHONK WORKOUT", dur:"47 分鐘", style:"Phonk"},
+      {id:"wyh99HkhnQk", name:"Hard Rock Songs for Workout・155 BPM", dur:"59 分鐘", style:"Hard Rock"},
+      {id:"PefiwAU-1t8", name:"Recovery Run Lo-Fi・155 BPM Running Music", dur:"1 小時", style:"Lo-fi"},
+      {id:"Z48z56Aij_M", name:"155 BPM Running Music・Threshold Energy", dur:"70 分鐘", style:"運動混音"},
+      {id:"aE4QOZAWVUc", name:"Tempo Run Workout・155 BPM No-Quit EDM Mix", dur:"60 分鐘", style:"EDM"}
+    ],
+    160:[
+      {id:"1bzTlSirw3k", name:"160 BPM Running Music・EDM Cardio Playlist", dur:"約 30 分鐘", style:"EDM"},
+      {id:"lB-JiFOFhCg", name:"160 BPM Running Music・City Pop Treadmill Mix", dur:"30 分鐘", style:"City Pop"},
+      {id:"I-WGXXL9phM", name:"160 BPM Speed Run Music・Explosive Energy for Fast Intervals", dur:"約 1 小時", style:"EDM"},
+      {id:"cJKlJsB80zM", name:"160 BPM Running Music・Night Run・Anime Rock", dur:"37 分鐘", style:"動漫搖滾"},
+      {id:"EewmcCvR44g", name:"[160BPM] K-POP 런닝뮤직・Running Music", dur:"約 1.5 小時", style:"K-pop"},
+      {id:"nwV5nEGRNHM", name:"Tokyo Spring Run・160 BPM Tempo Running Mix", dur:"60 分鐘", style:"日系"},
+      {id:"I9hyXNmc4S4", name:"Gym Phonk Vol. 7・160 BPM", dur:"39 分鐘", style:"Phonk"},
+      {id:"UFvEGxLsbXE", name:"Running Rock Hits・160 BPM", dur:"58 分鐘", style:"搖滾"},
+      {id:"1vvMHLN6Yto", name:"160 BPM Lo-fi Running Music・Stress Relief Jog", dur:"31 分鐘", style:"Lo-fi"},
+      {id:"PrPgRhIpXvE", name:"160 BPM Winter J-Pop Running Playlist", dur:"85 分鐘", style:"J-Pop"}
+    ],
+    165:[
+      {id:"861rBg743kc", name:"165 BPM Running Motivation・Workout Mix 2026", dur:"40 多分鐘", style:"運動混音"},
+      {id:"Nnn9y-HiT08", name:"165 BPM・2-Hour Chill & Relax Running Music", dur:"2 小時", style:"Chill"},
+      {id:"eZWbZMQXsZQ", name:"165 BPM Running Music Playlist・EDM Jogging & Workout", dur:"約 2 小時", style:"EDM"},
+      {id:"It2yAY48pmk", name:"165 BPM KPOP 스타일 러닝・KPOP Style Running", dur:"25 分鐘", style:"K-pop"},
+      {id:"T9UakGnLGxU", name:"165 BPM Running Music・Rock, Punk, EDM", dur:"73 分鐘", style:"搖滾"},
+      {id:"1uVemBtCbNk", name:"165 BPM ランニングミュージック 2026・85 分鐘", dur:"85 分鐘", style:"日系"},
+      {id:"fG1WjK6YdVM", name:"Gym Phonk 165 BPM Shockwave", dur:"32 分鐘", style:"Phonk"},
+      {id:"83OOqJOZV30", name:"Lo-fi Running Music 165 BPM・夜跑", dur:"73 分鐘", style:"Lo-fi"},
+      {id:"Kt6ar8La-NE", name:"165 BPM Running Music・Rock, Punk Hybrid", dur:"73 分鐘", style:"搖滾"},
+      {id:"joz9xuH8B8U", name:"Synthwave Running Music・165 BPM Forest Jogging", dur:"2 小時", style:"Synthwave"}
+    ],
+    170:[
+      {id:"c656n3UEC_w", name:"FULL THROTTLE・170 BPM Running Music 2026 Sprint Mix", dur:"1 小時", style:"EDM"},
+      {id:"9Rt440hJh8U", name:"LEVEL UP THE PACE・170 BPM Running Music 2026", dur:"1 小時", style:"EDM"},
+      {id:"ySDjhZXhrQA", name:"170 BPM Cadence Running Playlist（Music Only）", dur:"1 小時", style:"運動混音"},
+      {id:"W81XPEhjtpA", name:"170 BPM Running Music Mix・Asian Pop & Anime Edition", dur:"62 分鐘", style:"動漫"},
+      {id:"tMVC-lE3k7A", name:"170 BPM K-Pop 러닝 플레이리스트・K-Pop Running Playlist", dur:"約 1.5 小時", style:"K-pop"},
+      {id:"ND9BufIuI1s", name:"LoFi Running Music 170 BPM・晨跑音樂", dur:"68 分鐘", style:"Lo-fi"},
+      {id:"zObhUbo_SeY", name:"Phonk Workout Mix・170 BPM", dur:"58 分鐘", style:"Phonk"},
+      {id:"dqr83vRllXw", name:"170 BPM Female Rock Workout Mix", dur:"64 分鐘", style:"搖滾"},
+      {id:"3WA08pIlL2I", name:"J-Pop 170 BPM・世界への疾走", dur:"35 分鐘", style:"J-Pop"},
+      {id:"NIlp1mpj2L8", name:"Indie Pop Running Playlist・170 BPM", dur:"62 分鐘", style:"Indie Pop"}
+    ],
+    175:[
+      {id:"Yek_LBlyKIw", name:"Sprint Interval Push・175 BPM Electronic Running Music", dur:"32 分鐘", style:"EDM"},
+      {id:"Qm9bzrWSlUA", name:"175 BPM Running Music・House, EDM, Fusion", dur:"90 分鐘", style:"House"},
+      {id:"DTS9Ux_Iqw0", name:"175 BPM Running Music Mix・Metronome Synced", dur:"2 小時", style:"搖滾 EDM"},
+      {id:"JuORiyqsE7U", name:"175 BPM K-POP 러닝 플레이리스트・K-Pop Running Playlist", dur:"50 分鐘", style:"K-pop"},
+      {id:"eviAMO-YNPQ", name:"Red Zone Run・175 BPM Metal Rock Workout", dur:"70 分鐘", style:"金屬搖滾"},
+      {id:"UxrtrGBAA84", name:"175 BPM Running Music Mix・2 Hours", dur:"2 小時", style:"EDM"},
+      {id:"Qckg1nVjM0c", name:"Camellia（かめりあ）175 BPM Mix", dur:"2 小時", style:"日系 EDM"},
+      {id:"xzUXkSszfSU", name:"175 BPM K-Pop 女團熱門曲・Running Playlist", dur:"3 小時", style:"K-pop"},
+      {id:"MOSUol9GKoY", name:"175 BPM Running Music・Rock, Punk, EDM", dur:"69 分鐘", style:"搖滾 EDM"},
+      {id:"hTN61G2xmPw", name:"175 BPM Running Music・Metal, Future R&B & Indie Rock", dur:"68 分鐘", style:"Indie Rock"}
+    ]
+  };
+
+  var bpm=160;
+  // 每次進頁面，在目前步頻的清單裡隨機挑一首載入內嵌播放器
+  var trackIndex=Math.floor(Math.random()*PLAYLISTS[bpm].length);
+  var playing=false, wantPlay=false, player=null, playerReady=false, seeking=false;
+
+  var $=function(id){return document.getElementById(id);};
+  var bpmNum=$("bpmNum");
+
+  function fmt(s){
+    if(!isFinite(s)||s<0) return "--:--";
+    s=Math.floor(s);
+    var h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+    var mm=(h>0&&m<10?"0":"")+m, ss=(sec<10?"0":"")+sec;
+    return (h>0?h+":":"")+mm+":"+ss;
+  }
+  function pad(n){ return (n<10?"0":"")+n; }
+
+  /* ---------- 現在時間 ---------- */
+  var WEEK=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+  function tickClock(){
+    var now=new Date();
+    $("clock").innerHTML=pad(now.getHours())+":"+pad(now.getMinutes())+
+      '<span class="clock-sec">'+pad(now.getSeconds())+'</span>';
+    $("dateLine").textContent=(now.getMonth()+1)+" 月 "+now.getDate()+" 日";
+    $("weekLine").textContent=WEEK[now.getDay()];
+  }
+  tickClock();
+  setInterval(tickClock,1000);
+
+  /* ---------- 隨機鼓勵話 ---------- */
+  // 鼓勵話與人生哲理交錯：奇數句鼓勵、偶數句哲理（名言標作者，其餘原創）
+  var QUOTES=[
+    "出門就是贏一半，剩下交給腳。",
+    "千里之行，始於足下。——老子",
+    "今天不用快，穩穩跑完就好。",
+    "痛楚無法避免，苦難可以選擇。——村上春樹",
+    "呼吸順了，步伐自然就順了。",
+    "未經省察的人生，不值得過。——蘇格拉底",
+    "慢一點沒關係，停下來才可惜。",
+    "勝人者有力，自勝者強。——老子",
+    "每一公里，都是存進身體的本錢。",
+    "人不能兩次踏進同一條河流。——赫拉克利特",
+    "不用跟別人比，跟昨天的自己比就好。",
+    "知之者不如好之者，好之者不如樂之者。——孔子",
+    "汗流出來，煩惱就少一點。",
+    "凡不能毀滅我的，必使我強大。——尼采",
+    "先跑十分鐘，狀態通常就來了。",
+    "阻礙行動的，終將推進行動。——馬可・奧理略",
+    "腳步輕一點，肩膀放鬆一點。",
+    "簡化，簡化，再簡化。——梭羅",
+    "今天的訓練，是明年墾丁的底氣。",
+    "節奏不是快慢，是知道何時該慢。",
+    "心率穩住，後半段才有力氣。",
+    "知足者富。——老子",
+    "不舒服就降速，聰明比逞強重要。",
+    "耐心面對一切尚未解決的事。——里爾克",
+    "一步一步來，終點不會跑掉。",
+    "身體記得的，比腦袋誠實。",
+    "跑步是最便宜的心理諮商。",
+    "人可以被毀滅，但不能被打敗。——海明威",
+    "年紀是數字，體能是自己練的。",
+    "終點只是藉口，路上才是生活。",
+    "維持節奏，你比想像中更能撐。",
+    "留一點力氣，給明天。",
+    "把煩惱留在起點，跑完再說。",
+    "我們無法選擇遭遇，但可以選擇回應。",
+    "能跑的日子，都是好日子。",
+    "跑慢一點，跑久一點，跑一輩子。"
+  ];
+  function buildMarquee(){
+    // 鼓勵與哲理交錯的順序不打亂，每次開啟從隨機一句開始，複製一份做無縫循環
+    var start=Math.floor(Math.random()*QUOTES.length);
+    var picked=QUOTES.slice(start).concat(QUOTES.slice(0,start));
+    var track=$("marqueeTrack");
+    track.innerHTML="";
+    for(var copy=0;copy<2;copy++){
+      var wrap=document.createElement("div");
+      wrap.className="mq-copy";
+      if(copy===1) wrap.setAttribute("aria-hidden","true");
+      picked.forEach(function(q){
+        var item=document.createElement("span");
+        item.className="mq-item"; item.textContent=q;
+        var sep=document.createElement("span");
+        sep.className="mq-sep"; sep.textContent="●"; sep.setAttribute("aria-hidden","true");
+        wrap.appendChild(item); wrap.appendChild(sep);
+      });
+      track.appendChild(wrap);
+    }
+    var chars=picked.join("").length;
+    track.style.animationDuration=Math.max(90,Math.round(chars*0.84))+"s";
+  }
+  buildMarquee();
+
+  /* ---------- 配色主題：晨曦／燃霓／野戰／星野 ---------- */
+  var THEMES=["dawn","neon","field","starry"];
+  var LEGACY_THEME={fresh:"dawn",weather:"dawn",terminal:"field",midnight:"starry"};
+  var theme="starry";
+  try{
+    var saved=window.localStorage.getItem("cadence-theme");
+    if(THEMES.indexOf(saved)>=0) theme=saved;
+    else if(LEGACY_THEME[saved]) theme=LEGACY_THEME[saved];
+  }catch(e){}
+  function applyTheme(next,save){
+    theme=next;
+    document.documentElement.setAttribute("data-theme",theme);
+    var btns=document.querySelectorAll("[data-theme-btn]");
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute("aria-pressed",
+        btns[i].getAttribute("data-theme-btn")===theme ? "true" : "false");
+    }
+    if(theme!=="field" && typeof resetParallax==="function") resetParallax();
+    if(save){
+      try{ window.localStorage.setItem("cadence-theme",theme); }catch(e){}
+    }
+  }
+  var themeBtns=document.querySelectorAll("[data-theme-btn]");
+  for(var ti=0;ti<themeBtns.length;ti++){
+    (function(btn){
+      btn.addEventListener("click",function(){
+        applyTheme(btn.getAttribute("data-theme-btn"),true);
+      });
+    })(themeBtns[ti]);
+  }
+  applyTheme(theme,false);
+
+  /* ---------- 步頻預設 ---------- */
+  var presetsEl=$("presets"), presetBtns={};
+  PRESETS.forEach(function(p){
+    var b=document.createElement("button");
+    b.className="preset"; b.type="button";
+    b.setAttribute("aria-label","選擇 "+p.bpm+" BPM "+p.label);
+    b.innerHTML='<span class="n">'+p.bpm+'</span><span class="t">'+p.label+'</span>';
+    b.addEventListener("click",function(){ setBpm(p.bpm); });
+    presetsEl.appendChild(b);
+    presetBtns[p.bpm]=b;
+  });
+  function labelFor(v){
+    for(var i=0;i<PRESETS.length;i++) if(PRESETS[i].bpm===v) return PRESETS[i].label;
+    return "";
+  }
+
+  /* ---------- 收藏 ---------- */
+  var favorites={};
+  try{
+    var favSaved=JSON.parse(window.localStorage.getItem("cadence-favorites")||"[]");
+    if(Array.isArray(favSaved)) favSaved.forEach(function(id){ favorites[id]=true; });
+  }catch(e){}
+  var favOnly=false;
+  function isFav(id){ return !!favorites[id]; }
+  function favTotal(){ return Object.keys(favorites).length; }
+  function toggleFav(id){
+    if(favorites[id]) delete favorites[id]; else favorites[id]=true;
+    try{ window.localStorage.setItem("cadence-favorites",JSON.stringify(Object.keys(favorites))); }catch(e){}
+    renderList();
+  }
+  function renderToggles(){
+    $("favOnlyBtn").setAttribute("aria-pressed",favOnly?"true":"false");
+    $("favCount").textContent=favTotal()+" 首";
+  }
+  $("favOnlyBtn").addEventListener("click",function(){ favOnly=!favOnly; renderList(); });
+
+  /* ---------- 清單 ---------- */
+  function currentList(){ return PLAYLISTS[bpm]; }
+  var HEART_LINE='<svg class="heart-line" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 2.6 10.9C1.7 8 3.6 5 6.7 5c1.9 0 3.5 1 5.3 3 1.8-2 3.4-3 5.3-3 3.1 0 5 3 4.1 5.9C20 15.4 12 20.5 12 20.5z"/></svg>';
+  var HEART_FILL='<svg class="heart-fill" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5S4 15.4 2.6 10.9C1.7 8 3.6 5 6.7 5c1.9 0 3.5 1 5.3 3 1.8-2 3.4-3 5.3-3 3.1 0 5 3 4.1 5.9C20 15.4 12 20.5 12 20.5z"/></svg>';
+  function visibleTracks(){
+    if(!favOnly) return currentList().map(function(t,i){ return {track:t,bpm:bpm,index:i}; });
+    var out=[];
+    PRESETS.forEach(function(pr){
+      PLAYLISTS[pr.bpm].forEach(function(t,i){ if(isFav(t.id)) out.push({track:t,bpm:pr.bpm,index:i}); });
+    });
+    return out;
+  }
+  function renderList(){
+    var wrap=$("trackList"); wrap.innerHTML="";
+    var rows=visibleTracks();
+    if(favOnly && rows.length===0){
+      var empty=document.createElement("div");
+      empty.className="empty-fav";
+      empty.textContent="還沒有收藏。看到喜歡的歌，點歌名右邊的愛心收藏起來，下次在這裡直接播。";
+      wrap.appendChild(empty);
+    }
+    rows.forEach(function(rowData,pos){
+      var t=rowData.track;
+      var isCurrent=(rowData.bpm===bpm && rowData.index===trackIndex);
+      var row=document.createElement("div");
+      row.className="track"+(isCurrent?" active":"");
+      var b=document.createElement("button");
+      b.className="track-main"; b.type="button";
+      b.setAttribute("aria-label","播放第 "+(pos+1)+" 首："+t.name);
+      b.innerHTML='<span class="idx">'+(pos+1)+'</span><span class="meta"><span class="name"></span><span class="meta-line"><span class="style-pill"></span><span class="dur"></span>'+
+        (favOnly?'<span class="bpm-tag">'+rowData.bpm+' BPM</span>':'')+
+        (isFav(t.id)?'<span class="fav-tag">已收藏</span>':'')+
+        '<span class="playing">'+(playing?"播放中":(wantPlay?"載入中":"已選"))+'</span></span></span>';
+      b.querySelector(".name").textContent=t.name;
+      b.querySelector(".style-pill").textContent=t.style||"運動混音";
+      b.querySelector(".dur").textContent=t.dur;
+      b.addEventListener("click",function(){ playTrack(rowData.index,rowData.bpm); });
+      var fav=document.createElement("button");
+      fav.className="fav-btn"; fav.type="button";
+      fav.innerHTML=HEART_LINE+HEART_FILL;
+      fav.setAttribute("aria-pressed",isFav(t.id)?"true":"false");
+      fav.setAttribute("aria-label",(isFav(t.id)?"取消收藏：":"收藏：")+t.name);
+      fav.addEventListener("click",function(){ toggleFav(t.id); });
+      var open=document.createElement("a");
+      open.className="track-open";
+      open.href="https://www.youtube.com/watch?v="+t.id;
+      open.target="_blank"; open.rel="noopener";
+      open.textContent="YouTube ↗";
+      open.setAttribute("aria-label","在 YouTube 開啟："+t.name);
+      row.appendChild(b); row.appendChild(fav); row.appendChild(open);
+      wrap.appendChild(row);
+    });
+    $("listTitle").textContent=favOnly?"我的收藏":bpm+" BPM 音樂清單";
+    $("listCount").textContent=favOnly?("收藏共 "+rows.length+" 首"):("共 "+currentList().length+" 首");
+    $("listSub").textContent=favOnly
+      ? "收藏跨步頻保留，點任一首直接播放，並自動切到那首歌的步頻。"
+      : "每一首都是連續運動音樂，風格標在歌名下方。點任一首直接播放，播完自動隨機接下一首；愛心可以收藏喜歡的歌，跨步頻都留著。";
+    var t=currentList()[trackIndex];
+    $("nowTitle").textContent=t.name;
+    $("nowSub").textContent="點影片播放。"+bpm+" BPM 清單共 "+currentList().length+" 首，每次進來隨機挑一首，播完隨機接下一首。";
+    $("fallbackLink").href="https://www.youtube.com/watch?v="+t.id;
+    renderToggles();
+  }
+
+  /* ---------- BPM ---------- */
+  // 燃霓閃動相位重新起算：切換 BPM、載入新曲、音樂開始時呼叫，
+  // 讓一拍的起點跟當下節拍對齊。其他主題沒有這個動畫，不受影響；
+  // prefers-reduced-motion 的停用規則在 CSS 裡， inline 還原後仍生效。
+  function restartBeat(){
+    bpmNum.style.animation="none";
+    void bpmNum.offsetWidth; // 強制 reflow，動畫從頭開始
+    bpmNum.style.animation="";
+  }
+  function renderBpm(){
+    bpmNum.textContent=bpm;
+    $("intensityName").textContent=labelFor(bpm);
+    PRESETS.forEach(function(p){
+      presetBtns[p.bpm].classList.toggle("active",p.bpm===bpm);
+      presetBtns[p.bpm].setAttribute("aria-pressed",p.bpm===bpm?"true":"false");
+    });
+    // 燃霓閃動週期精確等於一拍：60 ÷ BPM 秒（160 BPM = 0.375 秒一跳）
+    document.documentElement.style.setProperty("--beat",(60/bpm)+"s");
+    restartBeat(); // 換步頻即時更新週期並重新對齊相位
+    $("searchLabel").textContent="在 YouTube 搜尋 "+bpm+" BPM 音樂";
+    $("searchBtn").href="https://www.youtube.com/results?search_query="+
+      encodeURIComponent(bpm+" BPM "+(bpm<150?"walking":"running")+" music workout mix");
+  }
+  function setBpm(v){
+    if(v===bpm) return;
+    bpm=v;
+    trackIndex=Math.floor(Math.random()*currentList().length); // 切步頻隨機挑一首
+    loadTrack(playing||wantPlay); // 播放中就直接換歌續播，沒播就先載入待播
+    renderBpm();
+    renderList();
+  }
+
+  /* ---------- YouTube 播放器 ---------- */
+  var frame=$("ytframe");
+  // YouTube 內嵌播放需要 Referer。沙箱檢視環境若給的是不透明來源（origin 為 "null"），
+  // 瀏覽器不會送 Referer，播放器會回 Error 153、播不出來；這種環境先顯示備援按鈕。
+  var pageOrigin=/^https?:\/\//.test(window.location.origin||"") ? window.location.origin : null;
+  var embedLikelyBlocked=!pageOrigin;
+  var apiFailed=false, manualMode=false, watchdog=null;
+  var hasPlayed=false, pendingCue=false, retryTimer=null, watchdogExtensions=0;
+  function frameEl(){ return document.getElementById("ytframe")||frame; }
+  // API 被擋住時的備援：手動嵌入 iframe（正常情況由 API 建立播放器，不走這裡）
+  function ensureManualFrame(autoplay){
+    var src=embedSrc(currentList()[trackIndex].id,autoplay);
+    var el=frameEl();
+    if(el && el.tagName==="IFRAME"){ el.src=src; frame=el; return; }
+    var f=document.createElement("iframe");
+    f.id="ytframe";
+    f.title="YouTube 音樂播放器";
+    f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture; fullscreen");
+    f.setAttribute("allowfullscreen","");
+    f.setAttribute("referrerpolicy","origin");
+    f.src=src;
+    if(el && el.parentNode) el.parentNode.replaceChild(f,el);
+    frame=f;
+  }
+  function checkApiFailed(){ if(window.__ytApiFailed) apiFailed=true; }
+
+  function embedSrc(id,autoplay){
+    return "https://www.youtube.com/embed/"+id+
+      "?enablejsapi=1&rel=0&playsinline=1"+
+      (pageOrigin?"&origin="+encodeURIComponent(pageOrigin):"")+
+      (autoplay?"&autoplay=1":"");
+  }
+  function showFallback(msg){
+    if(msg) $("fallbackMsg").textContent=msg;
+    $("fallback").hidden=false;
+  }
+  function hideFallback(){ $("fallback").hidden=true; }
+  // 備援 watchdog：給第一次啟動充足時間（冷啟動緩衝常超過幾秒），
+  // 緩衝中有進展就延長，不把正常啟動誤判成失敗。
+  function armWatchdog(ms){
+    if(watchdog) clearTimeout(watchdog);
+    watchdog=setTimeout(onWatchdog, ms||(hasPlayed?7000:12000));
+  }
+  function onWatchdog(){
+    watchdog=null;
+    if(!wantPlay || playing) return;
+    var st=-1;
+    try{ if(playerReady && player && player.getPlayerState) st=player.getPlayerState(); }catch(e){}
+    if(st===1){ // 其實已經在播，只是事件漏接
+      playing=true; hasPlayed=true; manualMode=false;
+      stopRetries(); hideFallback();
+renderList();
+      return;
+    }
+    if(st===3 && watchdogExtensions<2){ // 還在緩衝，代表有進展，再等一下
+      watchdogExtensions++;
+      armWatchdog(8000);
+      return;
+    }
+    if(st===2){ // 載入中使用者自己在影片上按了暫停，不是失敗，不跳備援提示
+      wantPlay=false;
+      stopRetries();
+      renderList();
+      return;
+    }
+    wantPlay=false;
+    stopRetries();
+    showFallback("音樂還沒開始，可能是網路慢，或這個檢視環境擋住了 YouTube 內嵌播放器。直接點上方影片中間的播放鍵，或點下面按鈕在 YouTube 開啟這首播放。");
+    renderList();
+  }
+  function clearWatchdog(){ if(watchdog){ clearTimeout(watchdog); watchdog=null; } }
+  // 第一次 playVideo 偶爾會被播放器忽略（還在 cue 狀態），在等待期間每 2 秒補送一次，
+  // 直到真的進入播放或 watchdog 判定失敗為止。
+  function startRetries(){
+    stopRetries();
+    retryTimer=setInterval(function(){
+      if(!wantPlay || playing || !playerReady || !player) return;
+      var st=-1;
+      try{ st=player.getPlayerState(); }catch(e){}
+      if(st===-1 || st===5){ // 未啟動／已 cue：再送一次播放（暫停是使用者在影片上按的，不打擾）
+        try{ player.playVideo(); }catch(e){}
+      }
+    },2000);
+  }
+  function stopRetries(){ if(retryTimer){ clearInterval(retryTimer); retryTimer=null; } }
+
+  function loadTrack(autoplay){
+    checkApiFailed();
+    var t=currentList()[trackIndex];
+    resetProgress();
+    playing=false;
+    watchdogExtensions=0;
+    if(playerReady && player){
+      pendingCue=false;
+      if(autoplay) player.loadVideoById(t.id);
+      else player.cueVideoById(t.id);
+    }else if(apiFailed){
+      pendingCue=false;
+      manualMode=!!autoplay;
+      ensureManualFrame(autoplay);
+    }else{
+      // 播放器還在初始化：先記下要播的曲目，onReady 時一次到位，不重載 iframe
+      pendingCue=true;
+    }
+    if(autoplay){
+      wantPlay=true;
+      restartBeat();
+      startRetries();
+      armWatchdog();
+    }else{
+      wantPlay=false;
+      clearWatchdog();
+      stopRetries();
+      if(!embedLikelyBlocked) hideFallback();
+    }
+    renderList();
+  }
+  function playTrack(i,forBpm){
+    if(forBpm && forBpm!==bpm){ bpm=forBpm; renderBpm(); }
+    trackIndex=(i+currentList().length)%currentList().length;
+    loadTrack(true);
+  }
+  // 播完隨機接下一首（不重複剛播完的那首）
+  function stepTrack(){
+    var len=currentList().length;
+    if(len>1){
+      var next=trackIndex;
+      while(next===trackIndex) next=Math.floor(Math.random()*len);
+      playTrack(next);
+    }else playTrack(trackIndex);
+  }
+
+  var seek=$("seek");
+  function resetProgress(){
+    seek.value=0; seek.style.setProperty("--fill","0%");
+    $("curTime").textContent="0:00"; $("durTime").textContent="--:--";
+  }
+  seek.addEventListener("input",function(){
+    seeking=true;
+    seek.style.setProperty("--fill",(seek.value/10)+"%");
+    if(playerReady && player && player.getDuration){
+      $("curTime").textContent=fmt(player.getDuration()*seek.value/1000);
+    }
+  });
+  seek.addEventListener("change",function(){
+    if(playerReady && player && player.getDuration && player.getDuration()>0){
+      player.seekTo(player.getDuration()*seek.value/1000,true);
+    }
+    seeking=false;
+  });
+  setInterval(function(){
+    if(!playerReady || !player || seeking) return;
+    try{
+      var d=player.getDuration(), c=player.getCurrentTime();
+      if(d>0){
+        seek.value=Math.round(c/d*1000);
+        seek.style.setProperty("--fill",(c/d*100)+"%");
+        $("curTime").textContent=fmt(c);
+        $("durTime").textContent=fmt(d);
+      }
+    }catch(e){}
+  },500);
+
+  // 由 API 建立播放器（官方作法），頁面載入時就初始化並 cue 好隨機挑的那首，
+  // 使用者點影片本身即可播放，不必等、也不重載 iframe。
+  function createPlayer(){
+    if(player || typeof YT==="undefined" || !YT.Player) return;
+    var playerVars={playsinline:1,rel:0};
+    if(pageOrigin) playerVars.origin=pageOrigin;
+    var opts={
+      playerVars:playerVars,
+      events:{
+        onReady:function(){
+          playerReady=true;
+          apiFailed=false;
+          if(pendingCue){
+            // 初始化期間換過步頻／曲目：就緒後一次到位，要播就直接播
+            pendingCue=false;
+            try{
+              if(wantPlay) player.loadVideoById(currentList()[trackIndex].id);
+              else player.cueVideoById(currentList()[trackIndex].id);
+            }catch(e){}
+          }else if(wantPlay && !playing){
+            // 就緒前已指定要播放（點清單選歌）：同一次意圖直接接續播放
+            try{ player.playVideo(); }catch(e){}
+          }
+        },
+        onStateChange:function(e){
+          if(e.data===YT.PlayerState.PLAYING){
+            playing=true; wantPlay=true; manualMode=false; hasPlayed=true;
+            clearWatchdog(); stopRetries(); hideFallback();
+            restartBeat(); // 音樂真的開始時，燃霓閃動相位重新起算跟上節拍
+renderList();
+          }else if(e.data===YT.PlayerState.PAUSED){
+            if(watchdog) return; // 換歌載入中的暫停事件不算使用者暫停，交給 watchdog 判斷
+            playing=false; wantPlay=false;
+renderList();
+          }else if(e.data===YT.PlayerState.BUFFERING){
+            if(wantPlay && !playing){
+              armWatchdog(9000); // 緩衝中代表有進展，延長等待不誤判
+            }
+          }else if(e.data===YT.PlayerState.ENDED){
+            playing=false;
+            stepTrack();
+          }
+        },
+        onError:function(e){
+          playing=false; wantPlay=false; clearWatchdog(); stopRetries();
+          var code=e&&e.data;
+          showFallback(code===101||code===150
+            ? "這首音樂不允許內嵌播放。點下面按鈕在 YouTube 開啟這首，或從下方清單換一首。"
+            : "內嵌播放器出錯了（代碼 "+code+"），可能是這個檢視環境擋住了 YouTube 播放器。點下面按鈕直接在 YouTube 開啟這首播放。");
+          renderList();
+        }
+      }
+    };
+    var el=frameEl();
+    // 備援手動 iframe 已存在時附掛上去（不指定 videoId，避免重載正在播的影片）；
+    // 一般情況讓 API 用目前曲目建立 iframe 並 cue 好待播。
+    if(!el || el.tagName!=="IFRAME") opts.videoId=currentList()[trackIndex].id;
+    player=new YT.Player("ytframe",opts);
+  }
+  // API 已在 <head> 預先下載：就緒就立刻建播放器，還沒就緒就等回呼，
+  // 確定被擋住才手動嵌入待播畫面。
+  if(window.__ytApiReady) createPlayer();
+  else if(window.__ytApiFailed){ apiFailed=true; ensureManualFrame(false); }
+  else window.__ytApiReadyCb=createPlayer;
+  setTimeout(function(){
+    if(!playerReady && !apiFailed){
+      // API 超過 12 秒還沒就緒，視為被擋：改手動嵌入；
+      // 已指定要播放就直接 autoplay，之後 API 若姍姍來遲仍會附掛接管。
+      apiFailed=true;
+      if(wantPlay){ manualMode=true; ensureManualFrame(true); }
+      else ensureManualFrame(false);
+    }
+  },12000);
+
+  /* ---------- 螢幕常亮（Wake Lock）與全螢幕 ---------- */
+  // 螢幕常亮由開關手動控制，不再依播放事件自動開關。
+  // 不支援或被擋住只顯示小字提示，不報錯。
+  var wakeSupported=("wakeLock" in navigator) && !!navigator.wakeLock &&
+    typeof navigator.wakeLock.request==="function";
+  var wakeSentinel=null, wakeWanted=false, wakeRequesting=false;
+  var statusOverride=null, statusTimer=null;
+  function wakeStatusText(){
+    if(!wakeSupported) return "此瀏覽器不支援螢幕常亮（iPhone 需 iOS 16.4 以上）";
+    if(wakeSentinel) return "螢幕常亮中，跑步時不會暗掉";
+    if(wakeWanted) return "螢幕常亮啟用中…";
+    return "螢幕常亮未開啟，需要時點開關";
+  }
+  function renderDisplay(){
+    var on=!!wakeSentinel || wakeWanted;
+    $("wakeBtn").setAttribute("aria-pressed",on?"true":"false");
+    $("wakeBtn").classList.toggle("is-unavailable",!wakeSupported);
+    $("wakeLabel").textContent=wakeSentinel?"螢幕常亮中":"螢幕常亮";
+    $("displayStatus").textContent=statusOverride||wakeStatusText();
+  }
+  function flashStatus(msg){
+    statusOverride=msg;
+    renderDisplay();
+    if(statusTimer) clearTimeout(statusTimer);
+    statusTimer=setTimeout(function(){ statusOverride=null; renderDisplay(); },5000);
+  }
+  function acquireWake(){
+    if(!wakeSupported || !wakeWanted || wakeSentinel || wakeRequesting) return;
+    if(document.visibilityState && document.visibilityState!=="visible") return;
+    wakeRequesting=true;
+    var req;
+    try{ req=navigator.wakeLock.request("screen"); }
+    catch(e){ wakeRequesting=false; wakeWanted=false; flashStatus("螢幕常亮啟用失敗，此環境可能擋住了"); return; }
+    Promise.resolve(req).then(function(sentinel){
+      wakeRequesting=false;
+      if(!wakeWanted){ // 等待期間使用者已關閉，立刻釋放
+        try{ sentinel.release(); }catch(e){}
+        renderDisplay();
+        return;
+      }
+      wakeSentinel=sentinel;
+      sentinel.addEventListener("release",function(){
+        if(wakeSentinel===sentinel) wakeSentinel=null;
+        renderDisplay(); // 切到背景時系統會自動釋放，回前景再重新取得
+      });
+      renderDisplay();
+    }).catch(function(){
+      wakeRequesting=false;
+      wakeWanted=false;
+      flashStatus("此檢視環境擋住了螢幕常亮，在瀏覽器開啟公開連結可使用");
+    });
+  }
+  function releaseWake(){
+    var s=wakeSentinel;
+    wakeSentinel=null;
+    if(s){ try{ s.release(); }catch(e){} }
+  }
+  $("wakeBtn").addEventListener("click",function(){
+    if(!wakeSupported){
+      flashStatus("此瀏覽器不支援螢幕常亮（iPhone 需 iOS 16.4 以上）");
+      return;
+    }
+    if(wakeWanted || wakeSentinel){
+      wakeWanted=false;
+      releaseWake();
+    }else{
+      wakeWanted=true;
+      acquireWake();
+    }
+    renderDisplay();
+  });
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible" && wakeWanted) acquireWake();
+  });
+
+  // 全螢幕：標準 API，失敗（iPhone Safari、內嵌檢視擋住）顯示提示，不報錯
+  function fsElement(){
+    return document.fullscreenElement||document.webkitFullscreenElement||null;
+  }
+  function renderFullscreen(){
+    var on=!!fsElement();
+    $("fsBtn").setAttribute("aria-pressed",on?"true":"false");
+    $("fsBtn").setAttribute("aria-label",on?"離開全螢幕":"進入全螢幕");
+    $("fsLabel").textContent=on?"離開全螢幕":"全螢幕";
+    $("iconExpand").style.display=on?"none":"block";
+    $("iconCompress").style.display=on?"block":"none";
+  }
+  $("fsBtn").addEventListener("click",function(){
+    if(fsElement()){
+      var exit=document.exitFullscreen||document.webkitExitFullscreen;
+      if(exit){ try{ Promise.resolve(exit.call(document)).catch(function(){}); }catch(e){} }
+      return;
+    }
+    var el=document.documentElement;
+    var req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!req){
+      flashStatus("此裝置不支援全螢幕，加入主畫面後開啟會更乾淨");
+      return;
+    }
+    try{
+      var p=req.call(el,{navigationUI:"hide"});
+      if(p && p.catch) p.catch(function(){
+        // 帶選項被拒時再試一次無選項版本
+        try{
+          var p2=req.call(el);
+          if(p2 && p2.catch) p2.catch(function(){
+            flashStatus("此檢視環境擋住了全螢幕，在瀏覽器開啟公開連結可使用");
+          });
+        }catch(e){ flashStatus("此檢視環境擋住了全螢幕，在瀏覽器開啟公開連結可使用"); }
+      });
+    }catch(e){
+      try{ req.call(el); }
+      catch(e2){ flashStatus("此檢視環境擋住了全螢幕，在瀏覽器開啟公開連結可使用"); }
+    }
+  });
+  document.addEventListener("fullscreenchange",function(){
+    renderFullscreen();
+    if(wakeWanted) acquireWake();
+  });
+  document.addEventListener("webkitfullscreenchange",renderFullscreen);
+  renderDisplay();
+  renderFullscreen();
+
+
+  /* ---------- 野戰視差：滑鼠／陀螺儀輕微位移（只在野戰、尊重 reduced-motion） ---------- */
+  var reduceMotion=false;
+  try{ reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  var pxTarget=0,pyTarget=0,pxNow=0,pyNow=0,parallaxRaf=null;
+  function parallaxTick(){
+    pxNow+=(pxTarget-pxNow)*0.06; pyNow+=(pyTarget-pyNow)*0.06;
+    document.documentElement.style.setProperty("--px",pxNow.toFixed(3));
+    document.documentElement.style.setProperty("--py",pyNow.toFixed(3));
+    if(Math.abs(pxTarget-pxNow)>0.002||Math.abs(pyTarget-pyNow)>0.002) parallaxRaf=requestAnimationFrame(parallaxTick);
+    else parallaxRaf=null;
+  }
+  function setParallax(x,y){
+    if(theme!=="field"||reduceMotion||typeof pxNow!=="number") return;
+    pxTarget=Math.max(-1,Math.min(1,x)); pyTarget=Math.max(-1,Math.min(1,y));
+    if(!parallaxRaf) parallaxRaf=requestAnimationFrame(parallaxTick);
+  }
+  function resetParallax(){
+    if(typeof pxNow!=="number") return; // 初始化前 applyTheme 的呼叫先跳過
+    pxTarget=0; pyTarget=0;
+    if(!parallaxRaf&&!reduceMotion) parallaxRaf=requestAnimationFrame(parallaxTick);
+  }
+  window.addEventListener("pointermove",function(e){
+    if(e.pointerType&&e.pointerType!=="mouse"&&e.pointerType!=="pen") return;
+    setParallax((e.clientX/window.innerWidth)*2-1,(e.clientY/window.innerHeight)*2-1);
+  },{passive:true});
+  window.addEventListener("deviceorientation",function(e){
+    if(e.gamma==null||e.beta==null) return;
+    setParallax(e.gamma/28,(e.beta-45)/32);
+  },{passive:true});
+
+  /* ---------- init ---------- */
+  renderBpm();
+  renderList();
+  if(embedLikelyBlocked){
+    showFallback("這個檢視環境擋住了 YouTube 內嵌播放器，音樂在這裡播不出來。點下面按鈕直接在 YouTube 開啟這首播放，清單裡每一首右邊也有「YouTube ↗」。步頻、時間和配色在這頁照常能用。");
+  }
+})();
+</script>
+</body>
+</html>
